@@ -114,6 +114,12 @@ def retrieve_conversation(
     response = BaseResponse.success(data=result)
     return response.model_dump(exclude_none=True)
 
+@router.get("/conversation/chunks/{id}")
+def get_conversation_chunk(id: uuid.UUID):
+    chunk = conversation_weaviate.find_chunk_by_id(id)
+    response = BaseResponse.success(data=chunk)
+    return response.model_dump(exclude_none=True)
+
 @router.delete("/conversation/{conversation_id}")
 def delete_conversation(
     conversation_id: uuid.UUID

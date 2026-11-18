@@ -46,6 +46,23 @@ class ConversationWeaviate:
         })
         return id
 
+    def find_chunk_by_id(
+        self,
+        id: uuid.UUID
+    ):
+        chunk = self.collection.query.fetch_object_by_id(id)
+        return {
+            "id" : chunk.uuid,
+            "conversation_id" : chunk.properties["conversation_id"],
+            "title" : chunk.properties["title"],
+            "messages" : [
+                {
+                    "role" : chunk.properties["roles"][i],
+                    "content" : chunk.properties["contents"][i]
+                } for i in range(len(chunk.properties["roles"]))
+            ]
+        }
+        
     def title_search(
         self, 
         query: str, 
