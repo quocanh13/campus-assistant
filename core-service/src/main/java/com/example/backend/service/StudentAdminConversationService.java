@@ -3,6 +3,8 @@ package com.example.backend.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,7 @@ import com.example.backend.entity.Student;
 import com.example.backend.entity.StudentAdminConversation;
 import com.example.backend.exception.business.BusinessError;
 import com.example.backend.exception.business.BusinessException;
+import com.example.backend.exception.rag.RagException;
 import com.example.backend.mapper.StudentAdminConversationMapper;
 import com.example.backend.repository.AdminRepository;
 import com.example.backend.repository.StudentAdminConversationRepository;
@@ -31,6 +34,7 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class StudentAdminConversationService {
     private static final String DEFAULT_TITLE = "New question";
+    private static final Logger logger = LoggerFactory.getLogger(StudentAdminConversationService.class);
 
     private final StudentAdminConversationRepository conversationRepository;
     private final StudentRepository studentRepository;
@@ -204,11 +208,36 @@ public class StudentAdminConversationService {
 
         try {
             ragClient.deleteConversation(id);
+        } catch (RagException exception) {
+            // RAG đang tắt/không phản hồi hoặc lỗi phía RAG: vẫn cho phép xoá conversation trong DB
+            if (exception.getStatusCode().is5xxServerError()) {
+                logger.warn(
+                        "RAG service is unavailable, skip deleting conversation {} in RAG: {}",
+                        id, exception.getMessage());
+            } else {
+                throw exception;
+            }
+        }
+
+        try {
             conversationRepository.delete(conversation);
             conversationRepository.flush();
         } catch (DataIntegrityViolationException exception) {
             throw new BusinessException(BusinessError.DELETE_CONVERSATION_FAILED);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public StudentAdminConversation getViewableConversation(UUID id, UUID accountId) {
+        boolean isStudent = studentRepository.findByAccountId(accountId).isPresent();
+        boolean isAdmin = adminRepository.findByAccountId(accountId).isPresent();
+
+        if (!isStudent && !isAdmin) {
+            throw new BusinessException(BusinessError.ACCESS_DENIED);
+        }
+
+        return conversationRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(BusinessError.CONVERSATION_NOT_FOUND, ResourceUtil.createArgs(id)));
     }
 
     public StudentAdminConversation getParticipantConversation(UUID id, UUID accountId) {

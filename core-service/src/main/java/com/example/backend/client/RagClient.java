@@ -9,8 +9,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import com.example.backend.client.request.IngestionRequest;
@@ -27,12 +30,15 @@ import com.example.backend.exception.rag.RagException;
 public class RagClient {
     private final Logger logger = LoggerFactory.getLogger(getClass());
     private final RestClient restClient;
+    private final RestClient deleteRestClient;
     private final RagConfig ragConfig;
 
     public RagClient(
             @Qualifier("ragRestClient") RestClient restClient,
+            @Qualifier("ragDeleteRestClient") RestClient deleteRestClient,
             RagConfig ragConfig) {
         this.restClient = restClient;
+        this.deleteRestClient = deleteRestClient;
         this.ragConfig = ragConfig;
     }
 
@@ -60,6 +66,10 @@ public class RagClient {
         } catch (RestClientResponseException e) {
             RagBaseResponse<Void> resonseData = e.getResponseBodyAs(new ParameterizedTypeReference<RagBaseResponse<Void>>() {});
             throw new RagException(resonseData, e.getStatusCode());
+        } catch (ResourceAccessException e){
+            throw ragUnavailable(e);
+        } catch (RestClientException e){
+            throw ragError(e);
         }
     }
 
@@ -77,18 +87,26 @@ public class RagClient {
         } catch (RestClientResponseException e){
             RagBaseResponse<Void> resonseData = e.getResponseBodyAs(new ParameterizedTypeReference<RagBaseResponse<Void>>() {});
             throw new RagException(resonseData, e.getStatusCode());
+        } catch (ResourceAccessException e){
+            throw ragUnavailable(e);
+        } catch (RestClientException e){
+            throw ragError(e);
         }
     }
 
     public void deleteDocument(UUID fileId){
         try{
-            restClient.delete()
+            deleteRestClient.delete()
                 .uri(ragConfig.getRagProperties().getBaseUrl() + "/document/" + fileId.toString())
                 .retrieve()
                 .body(new ParameterizedTypeReference<RagBaseResponse<Void>>() {});
         } catch (RestClientResponseException e){
             RagBaseResponse<Void> responseData = e.getResponseBodyAs(new ParameterizedTypeReference<RagBaseResponse<Void>>() {});
             throw new RagException(responseData, e.getStatusCode());
+        } catch (ResourceAccessException e){
+            throw ragUnavailable(e);
+        } catch (RestClientException e){
+            throw ragError(e);
         }
     }
 
@@ -115,6 +133,10 @@ public class RagClient {
         } catch (RestClientResponseException e){
             RagBaseResponse<Void> responseData = e.getResponseBodyAs(new ParameterizedTypeReference<RagBaseResponse<Void>>() {});
             throw new RagException(responseData, e.getStatusCode());
+        } catch (ResourceAccessException e){
+            throw ragUnavailable(e);
+        } catch (RestClientException e){
+            throw ragError(e);
         }
     }
 
@@ -140,12 +162,16 @@ public class RagClient {
         } catch (RestClientResponseException e){
             RagBaseResponse<Void> responseData = e.getResponseBodyAs(new ParameterizedTypeReference<RagBaseResponse<Void>>() {});
             throw new RagException(responseData, e.getStatusCode());
+        } catch (ResourceAccessException e){
+            throw ragUnavailable(e);
+        } catch (RestClientException e){
+            throw ragError(e);
         }
     }
 
     public void deleteConversation(UUID conversationId){
         try{
-            restClient.delete()
+            deleteRestClient.delete()
                 .uri(ragConfig.getRagProperties().getBaseUrl() + "/conversation/" + conversationId.toString())
                 .retrieve()
                 .body(new ParameterizedTypeReference<RagBaseResponse<Void>>() {});
@@ -156,6 +182,30 @@ public class RagClient {
         } catch (RestClientResponseException e){
             RagBaseResponse<Void> responseData = e.getResponseBodyAs(new ParameterizedTypeReference<RagBaseResponse<Void>>() {});
             throw new RagException(responseData, e.getStatusCode());
+        } catch (ResourceAccessException e){
+            throw ragUnavailable(e);
+        } catch (RestClientException e){
+            throw ragError(e);
         }
+    }
+
+    private RagException ragUnavailable(ResourceAccessException exception) {
+        logger.error("Cannot reach RAG service: {}", exception.getMessage());
+        return RagException.builder()
+                .statusCode(HttpStatus.SERVICE_UNAVAILABLE)
+                .code("RAG_UNAVAILABLE")
+                .message("RAG service is not reachable, please try again later")
+                .detail(null)
+                .build();
+    }
+
+    private RagException ragError(RestClientException exception) {
+        logger.error("Unexpected response from RAG service: {}", exception.getMessage());
+        return RagException.builder()
+                .statusCode(HttpStatus.BAD_GATEWAY)
+                .code("RAG_ERROR")
+                .message("Cannot communicate with RAG service, please try again later")
+                .detail(null)
+                .build();
     }
 }

@@ -84,7 +84,8 @@ public class StudentAdminMessageService {
             UUID accountId,
             int index,
             int limit) {
-        conversationService.getParticipantConversation(conversationId, accountId);
+        // Mọi student/admin đều được xem messages của bất kỳ cuộc trò chuyện nào
+        conversationService.getViewableConversation(conversationId, accountId);
 
         List<StudentAdminMessage> all = messageRepository
                 .findAllByConversationIdOrderByCreatedAtAsc(conversationId);
