@@ -4,12 +4,17 @@ from agent.context import AgentContext
 from dependency.client import document_rag_client, redis_client, converstaion_rag_client
 
 RAG_DOCUMENT_CACHE_KEY = "rag:document:{document_id}:{chunk_index}"
-RAG_CONVERSATION_CACHE_KEY = "rag:conversation:{document_id}:{chunk_index}"
+RAG_CONVERSATION_CACHE_KEY = "rag:conversation:{chunk_id}"
 
 def _cache_key(document_id, chunk_index: int) -> str:
     return RAG_DOCUMENT_CACHE_KEY.format(
         document_id=document_id,
         chunk_index=chunk_index
+    )
+
+def _conversation_cache_key(chunk_id) -> str:
+    return RAG_CONVERSATION_CACHE_KEY.format(
+        chunk_id=str(chunk_id).strip().lower()
     )
 
 def _add_related_document(
@@ -66,6 +71,27 @@ def _get_document_chunk(
     if chunk is not None:
         return chunk
     return _fetch_document_chunk(document_id, chunk_index)
+
+def _fetch_conversation_chunk(
+    chunk_id: str
+) -> dict | None:
+    chunk = converstaion_rag_client.get_chunk(id=chunk_id)
+    if chunk is None:
+        return None
+    result = chunk.model_dump(mode="json")
+    redis_client.set(
+        key=_conversation_cache_key(result["id"]),
+        value=result
+    )
+    return result
+
+def _get_conversation_chunk(
+    chunk_id: str
+) -> dict | None:
+    chunk = redis_client.get(key=_conversation_cache_key(chunk_id))
+    if chunk is not None:
+        return chunk
+    return _fetch_conversation_chunk(chunk_id)
 
 def _merge_chunks(
     chunks: list[dict]
@@ -164,11 +190,11 @@ def get_document_chunk_by_indexes(
     Tool dùng để lấy nội dung của một dải chunk liên tiếp (từ from_index đến to_index) trong một tài liệu.
 
     Tool sẽ duyệt lần lượt từng index từ from_index đến to_index và đọc chunk trong cache trước
-    (các chunk đã được lưu từ rag_search). Index nào chưa có trong cache thì gọi rag-service để lấy
+    (các chunk đã được lưu từ document_rag_search). Index nào chưa có trong cache thì gọi rag-service để lấy
     chunk đó về, lưu lại vào cache rồi mới ghép nội dung.
 
     Các tham số đầu vào gồm:
-    - document_id: str - Id của tài liệu (lấy từ kết quả của rag_search)
+    - document_id: str - Id của tài liệu (lấy từ kết quả của document_rag_search)
     - from_index: int - Chỉ số của chunk đầu tiên muốn lấy (Phải >= 0)
     - to_index: int - Chỉ số của chunk cuối cùng muốn lấy (Phải >= from_index)
 
@@ -227,8 +253,7 @@ def conversation_rag_search(
 
     Khác với document_rag_search (tìm trong tài liệu, quy định chính thức), tool này tìm trong nội dung
     các cuộc trò chuyện tư vấn trước đây để tham khảo những câu hỏi - đáp tương tự.
-    Nên dùng khi người dùng hỏi lại một vấn đề mà trước đó đã từng được hỏi - đáp, hoặc cần ví dụ/kinh nghiệm
-    thực tế. Hãy gọi tool này TRƯỚC khi tra cứu tài liệu, vì nội dung trong các cuộc trò chuyện đã được
+    Hãy gọi tool này TRƯỚC khi tra cứu tài liệu, vì nội dung trong các cuộc trò chuyện đã được
     các thầy cô trực tiếp giải đáp và xác nhận nên thường rõ ràng và chính xác hơn.
 
     Các tham số đầu vào gồm:
@@ -236,24 +261,65 @@ def conversation_rag_search(
     Nên diễn đạt lại câu hỏi của người dùng thành một câu đầy đủ, rõ nghĩa
     (ví dụ: "điều kiện miễn học phần tiếng anh").
 
-    Kết quả trả về là một mảng, mỗi phần tử tương ứng với MỘT cuộc trò chuyện, gồm các trường:
-    + id: str - Id của bản ghi cuộc trò chuyện trong RAG
-    + conversation_id: str - Id của cuộc trò chuyện
+    Kết quả trả về là một mảng, mỗi phần tử tương ứng với MỘT conversation chunk, gồm các trường:
+    + id: str - Id của conversation chunk
     + title: str - Tiêu đề cuộc trò chuyện
-    + messages: list - Toàn bộ tin nhắn của cuộc trò chuyện theo thứ tự thời gian, mỗi phần tử gồm:
-        - role: str - Vai trò người gửi: STUDENT hoặc ADMIN
-        - content: str - Nội dung tin nhắn
 
+    Tool này KHÔNG trả về nội dung của cuộc trò chuyện. Nội dung đã được lưu vào cache,
+    muốn đọc nội dung thì gọi tool get_conversation_chunk với id tương ứng.
     Kết quả được sắp xếp theo độ liên quan giảm dần (kết hợp tìm theo tiêu đề và nội dung),
-    KHÔNG phải theo thời gian. Nội dung đầy đủ của cuộc trò chuyện đã nằm trong messages nên không cần
-    gọi thêm tool nào để đọc chi tiết. Nếu không tìm thấy cuộc trò chuyện phù hợp thì trả về NOT_FOUND.
+    KHÔNG phải theo thời gian. Đọc lần lượt từ chunk liên quan nhất đến ít liên quan hơn và chỉ đọc
+    tiếp khi thông tin hiện tại chưa đủ trả lời câu hỏi.
+    Nếu không tìm thấy cuộc trò chuyện phù hợp thì trả về NOT_FOUND.
     Chỉ trích dẫn thông tin từ cuộc trò chuyện khi thật sự liên quan đến câu hỏi; nếu cuộc trò chuyện
     không đủ thông tin để trả lời thì mới tra cứu thêm tài liệu bằng document_rag_search.
     """
     print_tool_info()
 
     chunks = converstaion_rag_client.retrieve(query=query)
-    result = [chunk.model_dump(mode="json") for chunk in chunks] if chunks else []
+
+    result = []
+    for chunk in chunks or []:
+        cached_chunk = chunk.model_dump(mode="json")
+        redis_client.set(
+            key=_conversation_cache_key(cached_chunk["id"]),
+            value=cached_chunk
+        )
+        result.append({
+            "id" : cached_chunk["id"],
+            "title" : cached_chunk["title"]
+        })
+
     if len(result) == 0:
         return "NOT_FOUND", []
     return str(result), result
+
+@tool(response_format="content_and_artifact")
+def get_conversation_chunk(
+    id: str
+):
+    """
+    Tool dùng để đọc nội dung của MỘT conversation chunk (một cuộc trò chuyện hỏi - đáp giữa sinh viên và admin).
+
+    Tool sẽ đọc chunk trong cache trước (các chunk đã được lưu từ conversation_rag_search).
+    Nếu chunk chưa có trong cache thì gọi rag-service để lấy về, lưu lại vào cache rồi mới trả kết quả.
+
+    Các tham số đầu vào gồm:
+    - id: str - Id của conversation chunk (lấy từ trường id trong kết quả của conversation_rag_search)
+
+    Kết quả trả về là một dict gồm các trường:
+    + id: str - Id của conversation chunk
+    + conversation_id: str - Id của cuộc trò chuyện
+    + title: str - Tiêu đề cuộc trò chuyện
+    + messages: list - Toàn bộ tin nhắn của cuộc trò chuyện theo thứ tự thời gian, mỗi phần tử gồm:
+        - role: str - Vai trò người gửi: STUDENT hoặc ADMIN
+        - content: str - Nội dung tin nhắn
+
+    Trả về NOT_FOUND nếu không tìm thấy chunk với id đã cho.
+    """
+    print_tool_info()
+
+    chunk = _get_conversation_chunk(id)
+    if chunk is None:
+        return "NOT_FOUND", None
+    return str(chunk), chunk
