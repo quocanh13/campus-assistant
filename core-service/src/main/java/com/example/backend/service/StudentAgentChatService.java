@@ -6,54 +6,51 @@ import org.springframework.stereotype.Service;
 
 import com.example.backend.client.AgentClient;
 import com.example.backend.client.response.AgentChatData;
-import com.example.backend.dto.request.ChatWithAgentRequest;
 import com.example.backend.dto.request.CreateStudentAgentMessageRequest;
 import com.example.backend.dto.response.message.ChatWithAgentResponse;
-import com.example.backend.dto.response.message.StudentAgentMessageResponse;
-import com.example.backend.entity.Student;
-import com.example.backend.exception.business.BusinessError;
-import com.example.backend.exception.business.BusinessException;
-import com.example.backend.repository.StudentRepository;
-import com.example.backend.utils.ResourceUtil;
+import com.example.backend.entity.StudentAgentConversation;
+import com.example.backend.exception.agent.AgentException;
 
 import lombok.AllArgsConstructor;
 
 @Service
 @AllArgsConstructor
 public class StudentAgentChatService {
-    private final StudentRepository studentRepository;
+    private final StudentAgentConversationService conversationService;
     private final StudentAgentMessageService messageService;
     private final AgentClient agentClient;
 
-    public ChatWithAgentResponse chatWithAgent(
+    /**
+     * Sends the student's message to the agent-service and persists both sides
+     * of the exchange only after the agent has replied successfully.
+     */
+    public ChatWithAgentResponse sendMessage(
             UUID conversationId,
             UUID accountId,
-            ChatWithAgentRequest request) {
-        
-        Student student = studentRepository.findByAccountId(accountId)
-                .orElseThrow(() -> new BusinessException(
-                        BusinessError.STUDENT_PROFILE_NOT_FOUND,
-                        ResourceUtil.createArgs(accountId)));
+            CreateStudentAgentMessageRequest request) {
+        StudentAgentConversation conversation =
+                conversationService.getOwnedConversation(conversationId, accountId);
 
-        CreateStudentAgentMessageRequest studentMsgReq = new CreateStudentAgentMessageRequest();
-        studentMsgReq.setContent(request.getContent());
-        StudentAgentMessageResponse studentMessageResponse = messageService.createMessage(
-                conversationId, accountId, studentMsgReq);
+        messageService.ensureMessageNotExists(request.getId());
 
+        String content = request.getContent().trim();
         AgentChatData agentData = agentClient.chat(
                 conversationId,
-                request.getContent(),
-                student.getId());
+                content,
+                conversation.getStudentId());
 
-        StudentAgentMessageResponse assistantMessageResponse = messageService.createAssistantMessage(
+        if (agentData == null) {
+            throw new AgentException(
+                    "AGENT_EMPTY_RESPONSE",
+                    "Received empty response from agent service");
+        }
+
+        return messageService.createExchange(
                 conversationId,
-                agentData.getAnswer());
-
-        return ChatWithAgentResponse.builder()
-                .studentMessage(studentMessageResponse)
-                .assistantMessage(assistantMessageResponse)
-                .relatedDocument(agentData.getRelatedDocument())
-                .toolData(agentData.getToolData())
-                .build();
+                request.getId(),
+                content,
+                agentData.getAnswer(),
+                agentData.getRelatedDocument(),
+                agentData.getToolData());
     }
 }

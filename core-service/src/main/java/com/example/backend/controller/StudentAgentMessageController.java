@@ -14,28 +14,34 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.dto.request.CreateStudentAgentMessageRequest;
 import com.example.backend.dto.response.BaseResponse;
+import com.example.backend.dto.response.message.ChatWithAgentResponse;
 import com.example.backend.dto.response.message.StudentAgentMessageResponse;
 import com.example.backend.security.JwtData;
+import com.example.backend.service.StudentAgentChatService;
 import com.example.backend.service.StudentAgentMessageService;
 
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 
 @RestController
-@RequestMapping("/student_agent_conversation/{conversation_id}/messages")
+@RequestMapping({
+        "/student-agent-conversations/{conversation_id}/messages",
+        "/student_agent_conversation/{conversation_id}/messages"
+})
 @AllArgsConstructor
 public class StudentAgentMessageController {
     private final StudentAgentMessageService messageService;
+    private final StudentAgentChatService chatService;
 
     @PostMapping
-    public ResponseEntity<BaseResponse<StudentAgentMessageResponse>> createMessage(
+    public ResponseEntity<BaseResponse<ChatWithAgentResponse>> createMessage(
             @AuthenticationPrincipal JwtData jwtData,
             @PathVariable("conversation_id") UUID conversationId,
             @Valid @RequestBody CreateStudentAgentMessageRequest request) {
-        StudentAgentMessageResponse message = messageService.createMessage(
+        ChatWithAgentResponse chat = chatService.sendMessage(
                 conversationId, jwtData.getAccountId(), request);
-        BaseResponse<StudentAgentMessageResponse> response = BaseResponse.success(
-                "Create message successfully", message);
+        BaseResponse<ChatWithAgentResponse> response = BaseResponse.success(
+                "Send message successfully", chat);
         return ResponseEntity.ok().body(response);
     }
 
