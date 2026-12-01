@@ -89,17 +89,24 @@ export interface Message {
 }
 
 export interface RelatedDocument {
-  document_id: string
-  chunk_indexes: number[]
+  documentId: string
+  chunkIndexes: number[]
 }
 
 export interface ToolData {
-  tool_name: string
+  toolName: string
   data: unknown
 }
 
-export interface AgentAnswer {
-  answer: string
-  related_document: RelatedDocument[]
-  tool_data: ToolData[]
+/** Response of `POST /student-agent-conversations/{id}/messages`. */
+export interface ChatExchange {
+  studentMessage: Message
+  assistantMessage: Message
+  relatedDocument: RelatedDocument[]
+  toolData: ToolData[]
+}
+
+/** Response of `POST /new-student-agent-conversation`. */
+export interface ConversationDetail extends Conversation {
+  messages: Message[]
 }

@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import type { User } from '../api/types'
 import { navForRole, type PageKey } from '../navigation'
+import { useChatStore } from '../store/chatStore'
 import { initials } from '../utils/format'
 import { Icon } from './Icon'
+import { SidebarConversations } from './SidebarConversations'
 
 interface AppShellProps {
   user: User
@@ -14,12 +16,29 @@ interface AppShellProps {
 
 export function AppShell({ user, page, onNavigate, onLogout, children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const entries = navForRole(user.role)
   const current = entries.find((entry) => entry.key === page)
+  const activeConversation = useChatStore(
+    (state) => state.conversations.find((item) => item.id === state.activeId) ?? null,
+  )
+  const isChat = page === 'chat'
+  const pageEyebrow = user.role === 'ADMIN' ? 'Khu vực quản trị' : 'Không gian học tập'
+  const pageTitle = isChat
+    ? activeConversation?.title ?? 'Cuộc trò chuyện mới'
+    : current?.label ?? 'Campus Assistant'
 
   function go(next: PageKey) {
     onNavigate(next)
     setMobileOpen(false)
+  }
+
+  function toggleSidebar() {
+    if (window.matchMedia('(max-width: 960px)').matches) {
+      setMobileOpen((open) => !open)
+      return
+    }
+    setCollapsed((value) => !value)
   }
 
   return (
@@ -33,7 +52,9 @@ export function AppShell({ user, page, onNavigate, onLogout, children }: AppShel
         />
       )}
 
-      <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
+      <aside
+        className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobileOpen ? 'sidebar-open' : ''}`}
+      >
         <div className="brand">
           <span className="brand-mark">
             <Icon name="spark" size={20} />
@@ -61,6 +82,8 @@ export function AppShell({ user, page, onNavigate, onLogout, children }: AppShel
               </span>
             </button>
           ))}
+
+          {user.role === 'STUDENT' && <SidebarConversations onOpenChat={() => go('chat')} />}
         </nav>
 
         <div className="sidebar-foot">
@@ -83,15 +106,16 @@ export function AppShell({ user, page, onNavigate, onLogout, children }: AppShel
           <div className="topbar-left">
             <button
               type="button"
-              className="icon-btn only-mobile"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Mở menu"
+              className="icon-btn"
+              onClick={toggleSidebar}
+              aria-label="Ẩn/hiện thanh bên"
+              title="Ẩn/hiện thanh bên"
             >
               <Icon name="menu" />
             </button>
             <div className="topbar-title">
-              <span className="topbar-eyebrow">{user.role === 'ADMIN' ? 'Khu vực quản trị' : 'Không gian học tập'}</span>
-              <strong>{current?.label ?? 'Campus Assistant'}</strong>
+              <span className="topbar-eyebrow">{pageEyebrow}</span>
+              <strong title={pageTitle}>{pageTitle}</strong>
             </div>
           </div>
           <div className="topbar-right">

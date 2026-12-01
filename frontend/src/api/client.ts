@@ -1,9 +1,10 @@
 import type {
   Account,
   Admin,
-  AgentAnswer,
   BaseResponse,
+  ChatExchange,
   Conversation,
+  ConversationDetail,
   DocumentItem,
   LoginResult,
   Major,
@@ -13,7 +14,6 @@ import type {
 } from './types'
 
 const CORE_PREFIX = '/api'
-const AGENT_PREFIX = '/agent'
 
 let accessToken: string | null = null
 
@@ -51,6 +51,28 @@ export function errorMessage(error: unknown): string {
     return error.message
   }
   return 'Đã có lỗi xảy ra, vui lòng thử lại'
+}
+
+function toCamelCase(key: string): string {
+  return key.replace(/_([a-z0-9])/g, (_, char: string) => char.toUpperCase())
+}
+
+/**
+ * The backend serializes DTOs as snake_case. The UI models are camelCase, so
+ * responses are converted once here instead of in every page.
+ */
+function camelize<T>(value: unknown): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => camelize(item)) as T
+  }
+  if (value !== null && typeof value === 'object') {
+    const result: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      result[toCamelCase(key)] = camelize(item)
+    }
+    return result as T
+  }
+  return value as T
 }
 
 async function request<T>(prefix: string, path: string, init: RequestInit = {}): Promise<T> {
@@ -93,11 +115,10 @@ async function request<T>(prefix: string, path: string, init: RequestInit = {}):
     )
   }
 
-  return (payload?.data ?? null) as T
+  return camelize<T>(payload?.data ?? null)
 }
 
 const core = <T,>(path: string, init?: RequestInit) => request<T>(CORE_PREFIX, path, init)
-const agent = <T,>(path: string, init?: RequestInit) => request<T>(AGENT_PREFIX, path, init)
 
 const json = (body: unknown): RequestInit => ({
   method: 'POST',
@@ -120,6 +141,7 @@ export const api = {
   },
 
   students: {
+    me: () => core<Student>('/students/me'),
     get: (id: number) => core<Student>(`/students/${id}`),
     create: (body: { id: number; account_id: string; name: string; cohort: number; major: string }) =>
       core<Student>('/students', json(body)),
@@ -129,6 +151,7 @@ export const api = {
   },
 
   admins: {
+    me: () => core<Admin>('/admins/me'),
     list: (index = 0, limit = 10) => core<Admin[]>(`/admins?index=${index}&limit=${limit}`),
     create: (body: { id: number; account_id: string; name: string }) =>
       core<Admin>('/admins', json(body)),
@@ -204,6 +227,8 @@ export const api = {
     get: (id: string) => core<Conversation>(`/student-agent-conversations/${id}`),
     create: (title?: string) =>
       core<Conversation>('/student-agent-conversations', json(title ? { title } : {})),
+    createWithMessage: (content: string) =>
+      core<ConversationDetail>('/new-student-agent-conversation', json({ content })),
     patch: (id: string, title: string) =>
       core<Conversation>(`/student-agent-conversations/${id}`, patch({ title })),
     remove: (id: string) =>
@@ -212,14 +237,11 @@ export const api = {
 
   messages: {
     list: (conversationId: string) =>
-      core<Message[]>(`/student_agent_conversation/${conversationId}/messages`),
-    create: (conversationId: string, content: string) =>
-      core<Message>(`/student_agent_conversation/${conversationId}/messages`, json({ content })),
+      core<Message[]>(`/student-agent-conversations/${conversationId}/messages`),
+    send: (conversationId: string, content: string) =>
+      core<ChatExchange>(
+        `/student-agent-conversations/${conversationId}/messages`,
+        json({ content }),
+      ),
   },
-
-  chat: (conversationId: string, message: string, studentCode: number) =>
-    agent<AgentAnswer>(`/conversations/${conversationId}`, json({
-      message,
-      student_code: studentCode,
-    })),
 }

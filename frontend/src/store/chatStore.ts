@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { api, errorMessage } from '../api/client'
-import type { AgentAnswer, Conversation } from '../api/types'
+import type { Conversation, Message, RelatedDocument, ToolData } from '../api/types'
 import { useAuthStore } from './authStore'
 import { notify } from './uiStore'
 
@@ -9,56 +9,17 @@ export interface ChatMessageView {
   role: 'STUDENT' | 'ASSISTANT'
   content: string
   createdAt: string
-  meta?: AgentAnswer
+  relatedDocument?: RelatedDocument[]
+  toolData?: ToolData[]
 }
 
-const REPLY_CACHE_KEY = 'campus-agent-replies'
-
-type ReplyCache = Record<string, ChatMessageView[]>
-
-function readReplyCache(): ReplyCache {
-  try {
-    const raw = localStorage.getItem(REPLY_CACHE_KEY)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw) as ReplyCache
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
+function toView(message: Message): ChatMessageView {
+  return {
+    id: message.id,
+    role: message.role,
+    content: message.content,
+    createdAt: message.createdAt,
   }
-}
-
-function writeReplyCache(cache: ReplyCache) {
-  try {
-    localStorage.setItem(REPLY_CACHE_KEY, JSON.stringify(cache))
-  } catch {
-    // storage might be full or disabled; replies simply won't be cached
-  }
-}
-
-function saveReply(conversationId: string, reply: ChatMessageView) {
-  const cache = readReplyCache()
-  const current = cache[conversationId] ?? []
-  cache[conversationId] = [...current, reply]
-  writeReplyCache(cache)
-}
-
-function dropReplies(conversationId: string) {
-  const cache = readReplyCache()
-  if (cache[conversationId]) {
-    delete cache[conversationId]
-    writeReplyCache(cache)
-  }
-}
-
-function mergeMessages(history: ChatMessageView[], replies: ChatMessageView[]): ChatMessageView[] {
-  const merged = [...history, ...replies]
-  merged.sort((a, b) => {
-    const left = new Date(a.createdAt).getTime()
-    const right = new Date(b.createdAt).getTime()
-    if (Number.isNaN(left) || Number.isNaN(right)) return 0
-    return left - right
-  })
-  return merged
 }
 
 function localId(prefix: string): string {
@@ -118,17 +79,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ activeId: id, loadingMessages: true, error: null })
     try {
       const history = await api.messages.list(id)
-      const replies = readReplyCache()[id] ?? []
-      const messages: ChatMessageView[] = mergeMessages(
-        history.map((message) => ({
-          id: message.id,
-          role: message.role,
-          content: message.content,
-          createdAt: message.createdAt,
-        })),
-        replies,
-      )
-      set({ messages })
+      set({ messages: history.map(toView) })
       const conversation = get().conversations.find((item) => item.id === id)
       if (conversation) {
         useAuthStore.getState().setStudentId(conversation.studentId)
@@ -149,60 +100,78 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (!content || get().sending) return
 
     set({ sending: true, error: null })
+    const current = get().conversations.find((item) => item.id === get().activeId) ?? null
+    let optimisticId: string | null = null
 
     try {
-      let conversation = get().conversations.find((item) => item.id === get().activeId) ?? null
-
-      if (!conversation) {
-        conversation = await api.conversations.create(content.slice(0, 80))
-        set((state) => ({
-          conversations: [conversation as Conversation, ...state.conversations],
-          activeId: conversation!.id,
-          messages: [],
-        }))
-      }
-
-      useAuthStore.getState().setStudentId(conversation.studentId)
-
-      const optimistic: ChatMessageView = {
-        id: localId('student'),
+      optimisticId = localId('student')
+      const optimisticMessage: ChatMessageView = {
+        id: optimisticId,
         role: 'STUDENT',
         content,
         createdAt: new Date().toISOString(),
       }
-      set((state) => ({ messages: [...state.messages, optimistic] }))
+      set((state) => ({ messages: [...state.messages, optimisticMessage] }))
 
-      try {
-        const saved = await api.messages.create(conversation.id, content)
+      if (!current) {
+        // No active conversation: let the backend generate the title and the
+        // first exchange in a single call.
+        const detail = await api.conversations.createWithMessage(content)
+        const { messages: detailMessages, ...conversation } = detail
         set((state) => ({
-          messages: state.messages.map((message) =>
-            message.id === optimistic.id
-              ? {
-                  id: saved.id,
-                  role: saved.role,
-                  content: saved.content,
-                  createdAt: saved.createdAt,
-                }
-              : message,
-          ),
+          conversations: [conversation, ...state.conversations],
+          activeId: conversation.id,
+          messages: detailMessages.map(toView),
         }))
-      } catch (error) {
-        notify.error(`Không lưu được tin nhắn: ${errorMessage(error)}`)
+        useAuthStore.getState().setStudentId(conversation.studentId)
+        return
       }
 
-      const answer = await api.chat(conversation.id, content, conversation.studentId)
-      const reply: ChatMessageView = {
-        id: localId('agent'),
-        role: 'ASSISTANT',
-        content: answer.answer || 'Xin lỗi, tôi chưa có câu trả lời cho câu hỏi này.',
-        createdAt: new Date().toISOString(),
-        meta: answer,
+      const exchange = await api.messages.send(current.id, content)
+      const studentMessage = toView(exchange.studentMessage)
+      const assistantMessage: ChatMessageView = {
+        ...toView(exchange.assistantMessage),
+        relatedDocument: exchange.relatedDocument ?? [],
+        toolData: exchange.toolData ?? [],
       }
 
-      set((state) => ({ messages: [...state.messages, reply] }))
-      saveReply(conversation.id, reply)
+      set((state) => ({
+        messages: state.messages.flatMap((message) =>
+          message.id === optimisticId ? [studentMessage, assistantMessage] : [message],
+        ),
+        conversations: [
+          { ...current, updatedAt: assistantMessage.createdAt },
+          ...state.conversations.filter((item) => item.id !== current.id),
+        ],
+      }))
+      useAuthStore.getState().setStudentId(current.studentId)
     } catch (error) {
       const message = errorMessage(error)
+      set((state) => ({
+        messages: optimisticId
+          ? state.messages.filter((item) => item.id !== optimisticId)
+          : state.messages,
+      }))
+
+      // The backend stores the STUDENT message before calling the agent, so it
+      // may already be in the database even when the agent call fails. Reload
+      // to keep the UI in sync with what was actually persisted.
+      if (current) {
+        await get().selectConversation(current.id)
+      } else {
+        const previousIds = new Set(get().conversations.map((item) => item.id))
+        try {
+          const conversations = await api.conversations.list()
+          const created = conversations.find((item) => !previousIds.has(item.id)) ?? null
+          set({ conversations })
+          if (created) {
+            await get().selectConversation(created.id)
+          }
+        } catch {
+          // keep the current view when the refresh also fails
+        }
+      }
+
       set({ error: message })
       notify.error(message)
     } finally {
@@ -227,7 +196,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
   deleteConversation: async (id) => {
     try {
       await api.conversations.remove(id)
-      dropReplies(id)
       set((state) => ({
         conversations: state.conversations.filter((item) => item.id !== id),
         activeId: state.activeId === id ? null : state.activeId,

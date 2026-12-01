@@ -5,7 +5,6 @@ import { useAuthStore } from '../store/authStore'
 import { notify } from '../store/uiStore'
 import { PageHeader, EmptyState } from '../components/Page'
 import { Icon } from '../components/Icon'
-import { Modal } from '../components/Modal'
 import { formatDate, formatDateTime, initials } from '../utils/format'
 
 export function ProfilePage() {
@@ -22,12 +21,6 @@ export function ProfilePage() {
   const [studentMissing, setStudentMissing] = useState(false)
   const [manualCode, setManualCode] = useState('')
   const [lookupBusy, setLookupBusy] = useState(false)
-
-  const [editOpen, setEditOpen] = useState(false)
-  const [editName, setEditName] = useState('')
-  const [editCohort, setEditCohort] = useState('')
-  const [editMajor, setEditMajor] = useState('')
-  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -50,42 +43,31 @@ export function ProfilePage() {
       }
 
       if (user!.role === 'STUDENT') {
-        let studentId = useAuthStore.getState().studentId
-        if (!studentId) {
-          try {
-            const conversations = await api.conversations.list()
-            if (conversations.length > 0) {
-              studentId = conversations[0].studentId
-              setStudentId(studentId)
-            }
-          } catch {
-            // No student profile yet; the user can look it up manually below.
+        try {
+          const info = await api.students.me()
+          if (alive) {
+            setStudent(info)
+            setStudentMissing(false)
+            setStudentId(info.id)
           }
-        }
-
-        if (studentId) {
-          try {
-            const info = await api.students.get(studentId)
-            if (alive) {
-              setStudent(info)
-              setStudentMissing(false)
-            }
-          } catch {
-            if (alive) {
-              setStudent(null)
-              setStudentMissing(true)
-            }
+        } catch {
+          if (alive) {
+            setStudent(null)
+            setStudentMissing(true)
           }
-        } else if (alive) {
-          setStudentMissing(true)
         }
       } else {
         try {
-          const admins = await api.admins.list(0, 100)
-          const record = admins.find((item) => item.accountId === user!.id) ?? null
+          const record = await api.admins.me()
           if (alive) setAdminRecord(record)
         } catch {
-          // ignore
+          try {
+            const admins = await api.admins.list(0, 100)
+            const record = admins.find((item) => item.accountId === user!.id) ?? null
+            if (alive) setAdminRecord(record)
+          } catch {
+            // ignore
+          }
         }
       }
 
@@ -116,34 +98,6 @@ export function ProfilePage() {
       notify.error(errorMessage(error))
     } finally {
       setLookupBusy(false)
-    }
-  }
-
-  function openEdit() {
-    if (!student) return
-    setEditName(student.name)
-    setEditCohort(String(student.cohort))
-    setEditMajor(student.major)
-    setEditOpen(true)
-  }
-
-  async function submitEdit(event: FormEvent) {
-    event.preventDefault()
-    if (!student) return
-    setSaving(true)
-    try {
-      const updated = await api.students.patch(student.id, {
-        name: editName.trim(),
-        cohort: Number(editCohort),
-        major: editMajor.trim(),
-      })
-      setStudent(updated)
-      setEditOpen(false)
-      notify.success('Đã cập nhật hồ sơ')
-    } catch (error) {
-      notify.error(errorMessage(error))
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -243,12 +197,6 @@ export function ProfilePage() {
                 <h3>Hồ sơ sinh viên</h3>
                 <p>Dùng làm ngữ cảnh khi trò chuyện với trợ lý.</p>
               </div>
-              {student && (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={openEdit}>
-                  <Icon name="edit" size={15} />
-                  Sửa
-                </button>
-              )}
             </header>
 
             {loading ? (
@@ -355,64 +303,6 @@ export function ProfilePage() {
           </section>
         )}
       </div>
-
-      <Modal
-        open={editOpen}
-        title="Cập nhật hồ sơ sinh viên"
-        description="Chỉ họ tên, niên khóa và ngành học có thể thay đổi."
-        onClose={() => setEditOpen(false)}
-        footer={
-          <>
-            <button type="button" className="btn btn-ghost" onClick={() => setEditOpen(false)} disabled={saving}>
-              Huỷ
-            </button>
-            <button type="submit" form="profile-student-form" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
-            </button>
-          </>
-        }
-      >
-        <form id="profile-student-form" className="form-stack" onSubmit={submitEdit}>
-          <label className="field">
-            <span>Họ và tên</span>
-            <input
-              value={editName}
-              onChange={(event) => setEditName(event.target.value)}
-              maxLength={100}
-              required
-            />
-          </label>
-          <div className="field-row">
-            <label className="field">
-              <span>Niên khóa</span>
-              <input
-                type="number"
-                min={1}
-                value={editCohort}
-                onChange={(event) => setEditCohort(event.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              <span>Mã ngành</span>
-              <input
-                list="profile-major-options"
-                value={editMajor}
-                onChange={(event) => setEditMajor(event.target.value)}
-                maxLength={10}
-                required
-              />
-            </label>
-          </div>
-          <datalist id="profile-major-options">
-            {majors.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.name}
-              </option>
-            ))}
-          </datalist>
-        </form>
-      </Modal>
     </div>
   )
 }
