@@ -33,6 +33,7 @@ class FastApiConfig:
 class AgentConfig:
     agent_model: str = os.getenv("AGENT_MODEL")
     analyzer_model: str = os.getenv("ANALYZER_MODEL")
+    title_model: str = os.getenv("TITLE_MODEL") or os.getenv("ANALYZER_MODEL")
     api_key: str = os.getenv("GOOGLE_API_KEY")
 
 @dataclass(frozen=True)

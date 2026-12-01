@@ -73,3 +73,14 @@ class ConversationRagClient:
         )
         response_data = BaseResponse[list[RetrievedConversationChunk]].model_validate(response.json())
         return response_data.data
+
+    def get_chunk(
+        self,
+        id: UUID | str
+    ) -> RetrievedConversationChunk | None:
+        url = f"{self.base_url}/conversation/chunks/{id}"
+        response = requests.get(url=url)
+        if response.status_code >= 300:
+            return None
+        response_data = BaseResponse[RetrievedConversationChunk].model_validate(response.json())
+        return response_data.data

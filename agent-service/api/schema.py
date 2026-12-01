@@ -1,5 +1,5 @@
 from uuid import UUID
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from typing import Any
 from datetime import datetime
 
@@ -10,6 +10,20 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     rag_data: list[dict]
+
+class ConversationTitleRequest(BaseModel):
+    message: str = Field(min_length=1)
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("message must not be blank")
+        return value
+
+class ConversationTitleResponse(BaseModel):
+    title: str
 
 class BaseResponse(BaseModel):
     code: str

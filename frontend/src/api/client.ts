@@ -212,9 +212,9 @@ export const api = {
 
   messages: {
     list: (conversationId: string) =>
-      core<Message[]>(`/student-agent-conversations/${conversationId}/messages`),
+      core<Message[]>(`/student_agent_conversation/${conversationId}/messages`),
     create: (conversationId: string, content: string) =>
-      core<Message>(`/student-agent-conversations/${conversationId}/messages`, json({ content })),
+      core<Message>(`/student_agent_conversation/${conversationId}/messages`, json({ content })),
   },
 
   chat: (conversationId: string, message: string, studentCode: number) =>

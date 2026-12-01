@@ -2,6 +2,7 @@ from app.config import app_config
 from agent.agent import build_agent
 from service.agent import AgentService
 from service.analyzer import AnalyzerService
+from service.title import TitleService
 from dependency.client import s3_storage
 
 _agent_config = app_config.agent_config
@@ -13,4 +14,8 @@ analyzer_service = AnalyzerService(
     s3=s3_storage,
     api_key=_agent_config.api_key,
     model=_agent_config.analyzer_model
+)
+title_service = TitleService(
+    api_key=_agent_config.api_key,
+    model=_agent_config.title_model
 )
