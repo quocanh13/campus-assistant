@@ -12,4 +12,6 @@ public interface StudentAgentMessageRepository extends JpaRepository<StudentAgen
     List<StudentAgentMessage> findAllByConversationIdOrderByCreatedAtAsc(UUID conversationId);
 
     Optional<StudentAgentMessage> findByIdAndConversationId(UUID id, UUID conversationId);
+
+    boolean existsByConversationId(UUID conversationId);
 }

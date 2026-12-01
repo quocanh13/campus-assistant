@@ -1,15 +1,12 @@
 package com.example.backend.service;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.example.backend.client.response.AgentRelatedDocument;
-import com.example.backend.dto.response.message.ChatWithAgentResponse;
 import com.example.backend.dto.response.message.StudentAgentMessageResponse;
 import com.example.backend.entity.MessageRole;
 import com.example.backend.entity.StudentAgentMessage;
@@ -36,44 +33,54 @@ public class StudentAgentMessageService {
     }
 
     /**
-     * Persists the student's message and the agent's reply in the same transaction.
-     * Called only after the agent-service has answered successfully.
+     * Persists and commits the student's message before it is forwarded to the
+     * agent-service, so the question is never lost when the agent call fails.
      */
     @Transactional
-    public ChatWithAgentResponse createExchange(
+    public StudentAgentMessageResponse createStudentMessage(
             UUID conversationId,
-            UUID studentMessageId,
-            String content,
-            String assistantContent,
-            List<AgentRelatedDocument> relatedDocument,
-            List<Map<String, Object>> toolData) {
-        StudentAgentMessage studentMessage = StudentAgentMessage.builder()
-                .id(studentMessageId == null ? UUID.randomUUID() : studentMessageId)
+            UUID messageId,
+            String content) {
+        StudentAgentMessage message = StudentAgentMessage.builder()
+                .id(messageId == null ? UUID.randomUUID() : messageId)
                 .conversationId(conversationId)
                 .role(MessageRole.STUDENT)
                 .content(content.trim())
                 .build();
 
-        StudentAgentMessage assistantMessage = StudentAgentMessage.builder()
-                .id(UUID.randomUUID())
-                .conversationId(conversationId)
-                .role(MessageRole.ASSISTANT)
-                .content(assistantContent != null ? assistantContent : "")
-                .build();
-
         try {
-            studentMessage = messageRepository.saveAndFlush(studentMessage);
-            assistantMessage = messageRepository.saveAndFlush(assistantMessage);
+            return StudentAgentMessageMapper.toResponse(
+                    messageRepository.saveAndFlush(message));
         } catch (DataIntegrityViolationException exception) {
             throw new BusinessException(BusinessError.CREATE_MESSAGE_FAILED);
         }
+    }
 
-        return ChatWithAgentResponse.builder()
-                .studentMessage(StudentAgentMessageMapper.toResponse(studentMessage))
-                .assistantMessage(StudentAgentMessageMapper.toResponse(assistantMessage))
-                .relatedDocument(relatedDocument)
-                .toolData(toolData)
+    /**
+     * Persists the agent's reply after the agent-service has answered.
+     */
+    @Transactional
+    public StudentAgentMessageResponse createAssistantMessage(
+            UUID conversationId,
+            String content) {
+        StudentAgentMessage message = StudentAgentMessage.builder()
+                .id(UUID.randomUUID())
+                .conversationId(conversationId)
+                .role(MessageRole.ASSISTANT)
+                .content(content != null ? content : "")
                 .build();
+
+        try {
+            return StudentAgentMessageMapper.toResponse(
+                    messageRepository.saveAndFlush(message));
+        } catch (DataIntegrityViolationException exception) {
+            throw new BusinessException(BusinessError.CREATE_MESSAGE_FAILED);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasAnyMessage(UUID conversationId) {
+        return messageRepository.existsByConversationId(conversationId);
     }
 
     @Transactional(readOnly = true)

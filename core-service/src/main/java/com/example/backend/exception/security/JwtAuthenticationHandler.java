@@ -22,8 +22,9 @@ public class JwtAuthenticationHandler {
         JwtAuthenticationException exception
     ){
         String message = messageSource.getMessage(
-            "exception.security.jwt" + exception.getCode(), 
+            "exception.security.jwt." + exception.getCode(),
             null,
+            exception.getCode(),
             LocaleContextHolder.getLocale()
         );
         BaseResponse<Void> responseData = BaseResponse.<Void>builder()

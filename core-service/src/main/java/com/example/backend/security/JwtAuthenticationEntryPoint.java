@@ -3,6 +3,7 @@ package com.example.backend.security;
 import java.io.IOException;
 
 import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
@@ -39,12 +40,18 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
                     JwtAuthenticationError.TOKEN_NOT_FOUND);
         }
 
-        BaseResponse<Void> body;
-            body = BaseResponse.<Void>builder()
-            .code(jwtAuthException.getCode())
-            .message(messageSource.getMessage("exception.security.jwt." + jwtAuthException.getCode(), null, null))
-            .data(null)
-            .build();
+        String code = jwtAuthException.getCode();
+        String message = messageSource.getMessage(
+                "exception.security.jwt." + code,
+                null,
+                code,
+                LocaleContextHolder.getLocale());
+
+        BaseResponse<Void> body = BaseResponse.<Void>builder()
+                .code(code)
+                .message(message)
+                .data(null)
+                .build();
 
         response.setStatus(jwtAuthException.getStatusCode().value());
         response.setContentType("application/json");

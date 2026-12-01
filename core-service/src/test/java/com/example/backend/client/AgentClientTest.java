@@ -53,4 +53,26 @@ class AgentClientTest {
         assertEquals("document_rag_search", data.getToolData().get(0).get("tool_name"));
         server.verify();
     }
+
+    @Test
+    void generateTitleCallsConversationTitleEndpoint() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://agent-service");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        AgentClient agentClient = new AgentClient(builder.build());
+
+        server.expect(requestTo("http://agent-service/conversation-title"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.message").value("Học phí học kỳ này là bao nhiêu?"))
+                .andRespond(withSuccess("""
+                        {
+                          "code": "SUCCESS",
+                          "data": { "title": "Học phí học kỳ này" }
+                        }
+                        """, MediaType.APPLICATION_JSON));
+
+        String title = agentClient.generateTitle("Học phí học kỳ này là bao nhiêu?");
+
+        assertEquals("Học phí học kỳ này", title);
+        server.verify();
+    }
 }

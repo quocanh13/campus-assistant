@@ -29,6 +29,11 @@ public class StudentAgentConversationService {
     private final StudentAgentConversationRepository conversationRepository;
     private final StudentRepository studentRepository;
 
+    @Transactional(readOnly = true)
+    public void ensureStudentProfileExists(UUID accountId) {
+        getStudentByAccountId(accountId);
+    }
+
     @Transactional
     public StudentAgentConversationResponse createConversation(
             UUID accountId,
