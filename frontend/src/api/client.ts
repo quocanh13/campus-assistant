@@ -10,6 +10,9 @@ import type {
   Major,
   Message,
   Student,
+  SupportConversation,
+  SupportMessage,
+  SupportState,
   Unit,
 } from './types'
 
@@ -243,5 +246,24 @@ export const api = {
         `/student-agent-conversations/${conversationId}/messages`,
         json({ content }),
       ),
+  },
+
+  support: {
+    list: () => core<SupportConversation[]>('/me/student-admin-conversations'),
+    create: (body: { admin_id: string; title?: string }) =>
+      core<SupportConversation>('/student-admin-conversations', json(body)),
+    patch: (id: string, body: { state?: SupportState; title?: string }) =>
+      core<SupportConversation>(`/student-admin-conversations/${id}`, patch(body)),
+    messages: {
+      list: (conversationId: string) =>
+        core<SupportMessage[]>(
+          `/student-admin-conversations/${conversationId}/messages?index=0&limit=0`,
+        ),
+      send: (conversationId: string, content: string) =>
+        core<SupportMessage>(
+          `/student-admin-conversations/${conversationId}/messages`,
+          json({ content }),
+        ),
+    },
   },
 }

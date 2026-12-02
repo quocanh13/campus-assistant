@@ -18,6 +18,7 @@ export function AppShell({ user, page, onNavigate, onLogout, children }: AppShel
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const entries = navForRole(user.role)
+  const navEntries = entries.filter((entry) => entry.key !== 'profile')
   const current = entries.find((entry) => entry.key === page)
   const activeConversation = useChatStore(
     (state) => state.conversations.find((item) => item.id === state.activeId) ?? null,
@@ -66,7 +67,7 @@ export function AppShell({ user, page, onNavigate, onLogout, children }: AppShel
         </div>
 
         <nav className="nav" aria-label="Điều hướng chính">
-          {entries.map((entry) => (
+          {navEntries.map((entry) => (
             <button
               key={entry.key}
               type="button"
@@ -82,18 +83,24 @@ export function AppShell({ user, page, onNavigate, onLogout, children }: AppShel
               </span>
             </button>
           ))}
-
-          {user.role === 'STUDENT' && <SidebarConversations onOpenChat={() => go('chat')} />}
         </nav>
 
+        {user.role === 'STUDENT' && <SidebarConversations onOpenChat={() => go('chat')} />}
+
         <div className="sidebar-foot">
-          <div className="user-card">
+          <button
+            type="button"
+            className={`user-card ${page === 'profile' ? 'user-card-active' : ''}`}
+            onClick={() => go('profile')}
+            title="Thông tin cá nhân"
+            aria-current={page === 'profile' ? 'page' : undefined}
+          >
             <span className="avatar">{initials(user.email.split('@')[0].replace(/[._-]+/g, ' '))}</span>
             <span className="user-copy">
               <strong>{user.email}</strong>
               <small>{user.role === 'ADMIN' ? 'Quản trị viên' : 'Sinh viên'}</small>
             </span>
-          </div>
+          </button>
           <button type="button" className="btn btn-ghost btn-block" onClick={onLogout}>
             <Icon name="logout" size={16} />
             Đăng xuất

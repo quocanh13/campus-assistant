@@ -1,5 +1,6 @@
 export type IconName =
   | 'chat'
+  | 'headset'
   | 'document'
   | 'major'
   | 'unit'
@@ -60,6 +61,16 @@ function renderPaths(name: IconName) {
   switch (name) {
     case 'chat':
       return <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    case 'headset':
+      return (
+        <>
+          <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+          <path d="M18 19a3 3 0 0 1-3 3h-2" />
+          <rect x="2" y="13" width="4" height="7" rx="1.6" />
+          <rect x="18" y="13" width="4" height="7" rx="1.6" />
+          <path d="M13 22h-1" />
+        </>
+      )
     case 'document':
       return (
         <>

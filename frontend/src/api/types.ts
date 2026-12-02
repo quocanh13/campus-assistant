@@ -86,11 +86,13 @@ export interface Message {
   role: MessageRole
   content: string
   createdAt: string
+  relatedDocument?: RelatedDocument[]
 }
 
+/** Document attached to an assistant message in the database. */
 export interface RelatedDocument {
-  documentId: string
-  chunkIndexes: number[]
+  id: string
+  name: string
 }
 
 export interface ToolData {
@@ -102,11 +104,33 @@ export interface ToolData {
 export interface ChatExchange {
   studentMessage: Message
   assistantMessage: Message
-  relatedDocument: RelatedDocument[]
+  relatedDocument: string[]
   toolData: ToolData[]
 }
 
 /** Response of `POST /new-student-agent-conversation`. */
 export interface ConversationDetail extends Conversation {
   messages: Message[]
+}
+
+export type AdminMessageRole = 'STUDENT' | 'ADMIN'
+export type SupportState = 'PENDING' | 'DONE'
+
+/** A conversation between a student and an admin (support inbox). */
+export interface SupportConversation {
+  id: string
+  title: string
+  studentId: number
+  adminId: number
+  state: SupportState
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SupportMessage {
+  id: string
+  conversationId: string
+  role: AdminMessageRole
+  content: string
+  createdAt: string
 }

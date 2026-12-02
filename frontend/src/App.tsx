@@ -14,6 +14,7 @@ import { useChatStore } from './store/chatStore'
 import { notify } from './store/uiStore'
 import { LoginPage } from './pages/LoginPage'
 import { ChatPage } from './pages/ChatPage'
+import { SupportPage } from './pages/SupportPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { MajorsPage } from './pages/MajorsPage'
 import { UnitsPage } from './pages/UnitsPage'
@@ -89,6 +90,8 @@ export default function App() {
     switch (key) {
       case 'chat':
         return <ChatPage />
+      case 'support':
+        return <SupportPage />
       case 'documents':
         return <DocumentsPage />
       case 'majors':

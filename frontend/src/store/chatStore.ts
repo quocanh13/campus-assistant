@@ -19,6 +19,7 @@ function toView(message: Message): ChatMessageView {
     role: message.role,
     content: message.content,
     createdAt: message.createdAt,
+    relatedDocument: message.relatedDocument ?? [],
   }
 }
 
@@ -131,7 +132,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const studentMessage = toView(exchange.studentMessage)
       const assistantMessage: ChatMessageView = {
         ...toView(exchange.assistantMessage),
-        relatedDocument: exchange.relatedDocument ?? [],
         toolData: exchange.toolData ?? [],
       }
 

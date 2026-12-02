@@ -2,6 +2,7 @@ import type { Role } from './api/types'
 
 export type PageKey =
   | 'chat'
+  | 'support'
   | 'documents'
   | 'majors'
   | 'units'
@@ -15,6 +16,7 @@ export interface NavItem {
   hint: string
   icon:
     | 'chat'
+    | 'headset'
     | 'document'
     | 'major'
     | 'unit'
@@ -34,6 +36,13 @@ export const NAV_ENTRIES: NavEntry[] = [
     hint: 'Hỏi đáp cùng AI',
     icon: 'chat',
     roles: ['STUDENT'],
+  },
+  {
+    key: 'support',
+    label: 'Giáo viên',
+    hint: 'Nhắn tin hỏi đáp',
+    icon: 'headset',
+    roles: ['STUDENT', 'ADMIN'],
   },
   {
     key: 'documents',
@@ -80,7 +89,16 @@ export const NAV_ENTRIES: NavEntry[] = [
 ]
 
 export function navForRole(role: Role): NavEntry[] {
-  return NAV_ENTRIES.filter((entry) => entry.roles.includes(role))
+  return NAV_ENTRIES.filter((entry) => entry.roles.includes(role)).map((entry) => {
+    if (entry.key === 'support' && role === 'ADMIN') {
+      return {
+        ...entry,
+        label: 'Hộp thư sinh viên',
+        hint: 'Trả lời câu hỏi',
+      }
+    }
+    return entry
+  })
 }
 
 export function isPageKey(value: string): value is PageKey {

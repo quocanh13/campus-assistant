@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { api, errorMessage } from '../api/client'
+import type { RelatedDocument } from '../api/types'
+import { navigate } from '../navigation'
 import { useChatStore } from '../store/chatStore'
+import { notify } from '../store/uiStore'
 import { Icon } from '../components/Icon'
 import { EmptyState } from '../components/Page'
 import { MessageContent } from '../components/MessageContent'
@@ -20,6 +24,7 @@ export function ChatPage() {
   const send = useChatStore((state) => state.send)
 
   const [input, setInput] = useState('')
+  const [openingDocument, setOpeningDocument] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -45,6 +50,35 @@ export function ChatPage() {
     }
   }
 
+  async function openDocument(item: RelatedDocument) {
+    // Open the tab synchronously so the browser does not treat it as a popup
+    // once the authenticated download finishes.
+    const tab = window.open('', '_blank')
+    if (tab) tab.opener = null
+    setOpeningDocument(item.id)
+    try {
+      const blob = await api.documents.file(item.id, false)
+      const url = URL.createObjectURL(blob)
+      if (tab) {
+        tab.location.href = url
+      } else {
+        const anchor = window.document.createElement('a')
+        anchor.href = url
+        anchor.target = '_blank'
+        anchor.rel = 'noopener noreferrer'
+        window.document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      tab?.close()
+      notify.error(errorMessage(error))
+    } finally {
+      setOpeningDocument(null)
+    }
+  }
+
   return (
     <div className="chat-page">
       <section className="chat-main">
@@ -64,18 +98,28 @@ export function ChatPage() {
               title="Bắt đầu cuộc trò chuyện"
               message="Hỏi về thông tin sinh viên, ngành học, tài liệu hoặc bất kỳ điều gì liên quan đến học vụ."
               action={
-                <div className="suggestions">
-                  {SUGGESTIONS.map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      className="suggestion"
-                      onClick={() => void send(suggestion)}
-                      disabled={sending}
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
+                <div className="empty-chat-actions">
+                  <div className="suggestions">
+                    {SUGGESTIONS.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        className="suggestion"
+                        onClick={() => void send(suggestion)}
+                        disabled={sending}
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => navigate('support')}
+                  >
+                    <Icon name="headset" size={16} />
+                    Nhắn tin hỏi giáo viên
+                  </button>
                 </div>
               }
             />
@@ -94,7 +138,14 @@ export function ChatPage() {
                 )}
               </span>
               <div className="message-body">
-                <div className={`message-bubble ${message.role === 'ASSISTANT' ? 'agent-bubble' : ''}`}>
+                <div
+                  className={`message-bubble ${message.role === 'ASSISTANT' ? 'agent-bubble' : ''}`}
+                  style={
+                    message.role === 'STUDENT'
+                      ? { background: '#000000', borderColor: '#000000', color: '#ffffff' }
+                      : undefined
+                  }
+                >
                   {message.role === 'ASSISTANT' ? (
                     <MessageContent text={message.content} />
                   ) : (
@@ -106,16 +157,28 @@ export function ChatPage() {
                   <span>{formatDateTime(message.createdAt)}</span>
                 </div>
 
-                {message.relatedDocument && message.relatedDocument.length > 0 && (
+                {message.role === 'ASSISTANT' &&
+                  message.relatedDocument &&
+                  message.relatedDocument.length > 0 && (
                   <div className="source-list">
                     <span className="source-label">
                       <Icon name="document" size={13} />
-                      Nguồn tham khảo
+                      Tài liệu tham khảo
                     </span>
-                    {message.relatedDocument.map((source) => (
-                      <span key={source.documentId} className="source-chip">
-                        {source.documentId.slice(0, 8)}… · đoạn {source.chunkIndexes.join(', ')}
-                      </span>
+                    {message.relatedDocument.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="source-chip source-chip-button"
+                        onClick={() => void openDocument(item)}
+                        disabled={openingDocument === item.id}
+                        title={item.name}
+                      >
+                        <Icon name="document" size={12} />
+                        <span className="source-chip-text">
+                          {openingDocument === item.id ? 'Đang mở…' : item.name}
+                        </span>
+                      </button>
                     ))}
                   </div>
                 )}
