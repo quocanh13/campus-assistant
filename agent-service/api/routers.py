@@ -1,12 +1,12 @@
 from fastapi import APIRouter
 from api.schema import *
-from dependency.agent import agent_service, analyzer_service, title_service
+from dependency.agent import agent_service, analyzer_service, conversation_service
 
 router = APIRouter()
 
 @router.post("/conversation-title")
 def generate_conversation_title(request: ConversationTitleRequest):
-    title = title_service.generate_title(request.message)
+    title = conversation_service.generate_title(request.message)
     result = ConversationTitleResponse(title=title)
     response = BaseResponse.success(
         data=result.model_dump()

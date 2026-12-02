@@ -19,28 +19,13 @@ def _conversation_cache_key(chunk_id) -> str:
 
 def _add_related_document(
     runtime: ToolRuntime[AgentContext],
-    document_id: str,
-    from_index: int,
-    to_index: int
+    document_id: str
 ):
     related_document = runtime.context.related_document
     document_id = str(document_id)
 
-    document = next(
-        (item for item in related_document if item["document_id"] == document_id),
-        None
-    )
-    if document is None:
-        document = {
-            "document_id" : document_id,
-            "chunk_indexes" : []
-        }
-        related_document.append(document)
-
-    for index in range(from_index, to_index + 1):
-        if index not in document["chunk_indexes"]:
-            document["chunk_indexes"].append(index)
-    document["chunk_indexes"].sort()
+    if document_id not in related_document:
+        related_document.append(document_id)
 
 def _fetch_document_chunk(
     document_id: str,
@@ -241,7 +226,7 @@ def get_document_chunk_by_indexes(
         "expired_at" : merged["expired_at"],
         "content" : merged["content"]
     }
-    _add_related_document(runtime, document_id, from_index, result["to_index"])
+    _add_related_document(runtime, document_id)
     return str(result), result
 
 @tool(response_format="content_and_artifact")

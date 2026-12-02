@@ -4,4 +4,4 @@ from dataclasses import dataclass, field
 class AgentContext:
     conversation_id: str
     student_code: int
-    related_document: list[dict] = field(default_factory=list)
+    related_document: list[str] = field(default_factory=list)
