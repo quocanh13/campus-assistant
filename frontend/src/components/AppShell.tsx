@@ -5,6 +5,7 @@ import { useChatStore } from '../store/chatStore'
 import { initials } from '../utils/format'
 import { Icon } from './Icon'
 import { SidebarConversations } from './SidebarConversations'
+import { SidebarSupportConversations } from './SidebarSupportConversations'
 
 interface AppShellProps {
   user: User
@@ -85,7 +86,13 @@ export function AppShell({ user, page, onNavigate, onLogout, children }: AppShel
           ))}
         </nav>
 
-        {user.role === 'STUDENT' && <SidebarConversations onOpenChat={() => go('chat')} />}
+        {user.role === 'STUDENT' && page !== 'support' && (
+          <SidebarConversations onOpenChat={() => go('chat')} />
+        )}
+
+        {page === 'support' && (
+          <SidebarSupportConversations onOpenSupport={() => go('support')} />
+        )}
 
         <div className="sidebar-foot">
           <button

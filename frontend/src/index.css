@@ -225,7 +225,7 @@ button:disabled {
   flex-direction: column;
   width: var(--sidebar-width);
   height: 100vh;
-  padding: 22px 16px 18px;
+  padding: 14px 16px 12px;
   background: var(--surface);
   border-right: 1px solid var(--line);
   flex-shrink: 0;
@@ -239,17 +239,17 @@ button:disabled {
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 10px 24px;
+  gap: 10px;
+  padding: 2px 8px 12px;
 }
 
 .brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
   background: var(--ink);
   color: var(--surface);
   flex-shrink: 0;
@@ -277,7 +277,7 @@ button:disabled {
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
   padding-right: 2px;
 }
@@ -286,11 +286,11 @@ button:disabled {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 6px 10px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ink-soft);
   text-align: left;
@@ -312,8 +312,8 @@ button:disabled {
   content: '';
   position: absolute;
   left: -16px;
-  top: 12px;
-  bottom: 12px;
+  top: 8px;
+  bottom: 8px;
   width: 3px;
   border-radius: 0 4px 4px 0;
   background: var(--ink);
@@ -323,9 +323,9 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   background: var(--surface-2);
   color: var(--muted);
   flex-shrink: 0;
@@ -340,6 +340,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  line-height: 1.2;
 }
 
 .nav-copy strong {
@@ -361,7 +362,7 @@ button:disabled {
 
 .sidebar-foot {
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
   flex-shrink: 0;
 }
@@ -372,8 +373,8 @@ button:disabled {
   gap: 10px;
   width: 100%;
   min-width: 0;
-  padding: 8px;
-  margin-bottom: 8px;
+  padding: 6px;
+  margin-bottom: 6px;
   border: none;
   border-radius: 10px;
   background: transparent;
@@ -394,9 +395,9 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: var(--ink);
   color: var(--surface);
   font-size: 13px;
@@ -443,6 +444,7 @@ button:disabled {
   background: var(--surface-2);
   border-color: var(--line);
   color: var(--ink);
+  padding: 7px 14px;
 }
 
 .sidebar .btn-ghost:hover {
@@ -1624,10 +1626,10 @@ button:disabled {
 .conversation-main {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
-  padding: 10px 8px 10px 10px;
+  padding: 6px 6px 6px 8px;
   border: none;
   background: transparent;
   text-align: left;
@@ -1637,9 +1639,9 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   background: var(--surface-3);
   color: var(--muted);
   flex-shrink: 0;
@@ -1654,6 +1656,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  line-height: 1.25;
 }
 
 .conversation-copy strong {
@@ -1715,10 +1718,10 @@ button:disabled {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-height: 0;
-  margin-top: 10px;
-  padding-top: 12px;
+  margin-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
 }
 
@@ -1727,7 +1730,7 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 4px 4px 12px;
+  padding: 0 2px 2px 8px;
 }
 
 .sidebar-conversations-title {
@@ -1885,6 +1888,17 @@ button:disabled {
   font-size: 0.88em;
 }
 
+.message-text .katex {
+  font-size: 1.05em;
+}
+
+.message-text .katex-display {
+  margin: 6px 0;
+  padding: 2px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 .message-heading {
   font-size: 14px;
   font-weight: 700;
@@ -1894,10 +1908,16 @@ button:disabled {
 .message-meta {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
   padding: 0 4px;
   font-size: 10.5px;
   color: var(--muted);
+  white-space: nowrap;
+}
+
+.message-meta span {
+  white-space: nowrap;
 }
 
 .message-student .message-meta {
@@ -2067,8 +2087,7 @@ button:disabled {
 
 .support-page {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
   height: calc(100vh - 120px);
   min-height: 520px;
   max-width: 1400px;

@@ -11,6 +11,7 @@ import {
 } from './navigation'
 import { useAuthStore } from './store/authStore'
 import { useChatStore } from './store/chatStore'
+import { useSupportStore } from './store/supportStore'
 import { notify } from './store/uiStore'
 import { LoginPage } from './pages/LoginPage'
 import { ChatPage } from './pages/ChatPage'
@@ -32,6 +33,7 @@ export default function App() {
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
   const resetChat = useChatStore((state) => state.reset)
+  const resetSupport = useSupportStore((state) => state.reset)
 
   const [page, setPage] = useState<PageKey>(initialPage)
 
@@ -49,12 +51,13 @@ export default function App() {
       if (useAuthStore.getState().token) {
         logout()
         resetChat()
+        resetSupport()
         notify.error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại')
       }
     }
     window.addEventListener('campus:unauthorized', onUnauthorized)
     return () => window.removeEventListener('campus:unauthorized', onUnauthorized)
-  }, [logout, resetChat])
+  }, [logout, resetChat, resetSupport])
 
   useEffect(() => {
     if (!user) return
@@ -74,6 +77,7 @@ export default function App() {
   function handleLogout() {
     logout()
     resetChat()
+    resetSupport()
     notify.info('Đã đăng xuất')
   }
 
