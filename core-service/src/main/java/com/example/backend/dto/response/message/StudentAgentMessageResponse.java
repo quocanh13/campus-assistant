@@ -1,6 +1,7 @@
 package com.example.backend.dto.response.message;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import com.example.backend.entity.MessageRole;
@@ -18,4 +19,5 @@ public class StudentAgentMessageResponse {
     private MessageRole role;
     private String content;
     private LocalDateTime createdAt;
+    private List<RelatedDocumentResponse> relatedDocument;
 }

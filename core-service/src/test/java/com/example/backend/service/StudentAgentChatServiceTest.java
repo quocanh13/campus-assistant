@@ -63,8 +63,10 @@ class StudentAgentChatServiceTest {
         when(messageService.createStudentMessage(conversationId, null, "Học phí kỳ này?"))
                 .thenReturn(studentMessage);
         when(agentClient.chat(conversationId, "Học phí kỳ này?", 20210001))
-                .thenReturn(new AgentChatData("Học phí là ...", List.of(), List.of()));
-        when(messageService.createAssistantMessage(conversationId, "Học phí là ..."))
+                .thenReturn(new AgentChatData(
+                        "Học phí là ...", List.of("doc-1"), List.of()));
+        when(messageService.createAssistantMessage(
+                conversationId, "Học phí là ...", List.of("doc-1")))
                 .thenReturn(assistantMessage);
 
         ChatWithAgentResponse response = chatService.sendMessage(conversationId, accountId, request);
@@ -74,7 +76,7 @@ class StudentAgentChatServiceTest {
                 .createStudentMessage(conversationId, null, "Học phí kỳ này?");
         order.verify(agentClient).chat(conversationId, "Học phí kỳ này?", 20210001);
         order.verify(messageService)
-                .createAssistantMessage(conversationId, "Học phí là ...");
+                .createAssistantMessage(conversationId, "Học phí là ...", List.of("doc-1"));
 
         assertEquals(studentMessage, response.getStudentMessage());
         assertEquals(assistantMessage, response.getAssistantMessage());
@@ -107,7 +109,7 @@ class StudentAgentChatServiceTest {
         order.verify(messageService)
                 .createStudentMessage(conversationId, null, "Học phí kỳ này?");
         order.verify(agentClient).chat(conversationId, "Học phí kỳ này?", 20210001);
-        verify(messageService, never()).createAssistantMessage(any(), anyString());
+        verify(messageService, never()).createAssistantMessage(any(), anyString(), any());
     }
 
     private static CreateStudentAgentMessageRequest request(String content) {

@@ -10,7 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.dto.request.CreateStudentAdminMessageRequest;
 import com.example.backend.dto.request.PatchStudentAdminMessageRequest;
 import com.example.backend.dto.response.message.StudentAdminMessageResponse;
+import com.example.backend.entity.ConversationState;
 import com.example.backend.entity.Student;
+import com.example.backend.entity.StudentAdminConversation;
 import com.example.backend.entity.StudentAdminMessage;
 import com.example.backend.entity.StudentAdminMessageRole;
 import com.example.backend.exception.business.BusinessError;
@@ -38,7 +40,10 @@ public class StudentAdminMessageService {
             CreateStudentAdminMessageRequest request) {
 
         // participant check
-        conversationService.getParticipantConversation(conversationId, accountId);
+        StudentAdminConversation conversation = conversationService.getParticipantConversation(conversationId, accountId);
+        if (conversation.getState() == ConversationState.DONE) {
+            throw new BusinessException(BusinessError.CONVERSATION_DONE, ResourceUtil.createArgs(conversationId));
+        }
 
         StudentAdminMessageRole role = resolveRole(accountId);
 

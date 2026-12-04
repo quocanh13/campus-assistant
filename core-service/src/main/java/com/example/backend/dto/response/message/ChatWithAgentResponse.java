@@ -17,6 +17,6 @@ import lombok.Setter;
 public class ChatWithAgentResponse {
     private StudentAgentMessageResponse studentMessage;
     private StudentAgentMessageResponse assistantMessage;
-    private List<com.example.backend.client.response.AgentRelatedDocument> relatedDocument;
+    private List<String> relatedDocument;
     private List<Map<String, Object>> toolData;
 }

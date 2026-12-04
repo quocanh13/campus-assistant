@@ -63,7 +63,8 @@ public class StudentAgentChatService {
 
         StudentAgentMessageResponse assistantMessage = messageService.createAssistantMessage(
                 conversationId,
-                agentData.getAnswer());
+                agentData.getAnswer(),
+                agentData.getRelatedDocument());
 
         return ChatWithAgentResponse.builder()
                 .studentMessage(studentMessage)

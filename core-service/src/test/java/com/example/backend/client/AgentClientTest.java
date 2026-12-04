@@ -36,7 +36,7 @@ class AgentClientTest {
                           "data": {
                             "answer": "Học phí là ...",
                             "related_document": [
-                              { "document_id": "doc-1", "chunk_indexes": [1, 2] }
+                              "doc-1"
                             ],
                             "tool_data": [
                               { "tool_name": "document_rag_search", "data": [] }
@@ -48,8 +48,7 @@ class AgentClientTest {
         AgentChatData data = agentClient.chat(conversationId, "Học phí bao nhiêu?", 20210001);
 
         assertEquals("Học phí là ...", data.getAnswer());
-        assertEquals("doc-1", data.getRelatedDocument().get(0).getDocumentId());
-        assertEquals(List.of(1, 2), data.getRelatedDocument().get(0).getChunkIndexes());
+        assertEquals(List.of("doc-1"), data.getRelatedDocument());
         assertEquals("document_rag_search", data.getToolData().get(0).get("tool_name"));
         server.verify();
     }

@@ -18,6 +18,6 @@ import lombok.Setter;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class AgentChatData {
     private String answer;
-    private List<AgentRelatedDocument> relatedDocument;
+    private List<String> relatedDocument;
     private List<Map<String, Object>> toolData;
 }
