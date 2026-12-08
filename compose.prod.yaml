@@ -1,0 +1,87 @@
+name: campus-assistant
+services:
+  agent-service:
+    image: quocanh1308/campus-assistant_agent-service
+    build:
+      context: ./agent-service
+      dockerfile: Dockerfile.dev
+    container_name: quocanh1308/campus-assistant_agent-service
+    env_file: 
+      - ./env/dev/agent-service.env
+    volumes:
+        - ./agent-service:/campus-assistant/agent-service
+    depends_on:
+      - s3-storage
+      - redis
+      - mysql-database
+    networks:
+        - campus-assistant-network
+    ports:
+      - 5000:5000
+
+  rag-service:
+    image: quocanh1308/campus-assistant_rag-service
+    build: 
+        context: ./rag-service
+        dockerfile: Dockerfile.dev
+    container_name: quocanh1308/campus-assistant_rag-service
+    env_file:
+      - ./env/dev/rag-service.env
+    volumes:
+        - ./rag-service:/campus-assistant/rag-service
+    depends_on:
+      - s3-storage
+    networks:
+        - campus-assistant-network
+    ports:
+      - 5001:5001
+          
+  core-service:
+    image: quocanh1308/campus-assistant_core-service
+    build: 
+        context: ./core-service
+        dockerfile: Dockerfile.dev
+    container_name: quocanh1308/campus-assistant_core-service
+    env_file:
+      - ./env/dev/core-service.env
+    ports:
+      - 8080:8080
+    volumes:
+        - ./core-service:/campus-assistant/core-service
+    networks:
+        - campus-assistant-network
+    depends_on:
+      - mysql-database
+      - s3-storage
+  
+  mysql-database:
+    image: mysql:8.4
+    container_name: quocanh1308/campus-assistant_mysql-database
+    env_file:
+      - ./env/dev/mysql-database.env
+    volumes:
+      - ./sql/create_database.sql:/docker-entrypoint-initdb.d/create_database.sql
+    networks:
+        - campus-assistant-network
+
+  s3-storage:
+    image: quocanh1308/s3-storage
+    container_name: quocanh1308/campus-assistant_s3-storage
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - campus-assistant-network
+
+  redis:
+    image: redis:latest
+    container_name: quocanh1308/campus-assistant_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - campus-assistant-network
+
+networks:
+  campus-assistant-network:
+      driver: bridge

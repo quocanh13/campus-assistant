@@ -1,0 +1,9 @@
+FROM eclipse-temurin:22-jdk
+
+WORKDIR "/campus-assistant/core-service"
+
+COPY . .
+
+RUN chmod +x mvnw
+
+CMD ["./mvnw", "spring-boot:run"]

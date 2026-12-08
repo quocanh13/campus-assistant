@@ -1,2 +1,10 @@
-start.sh
+.git
+.idea
+.vscode
+target
+*.log
+.env
+.gitattributes
+.github
 start.ps1
+start.sh
