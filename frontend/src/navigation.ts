@@ -3,6 +3,7 @@ import type { Role } from './api/types'
 export type PageKey =
   | 'chat'
   | 'support'
+  | 'support-history'
   | 'documents'
   | 'majors'
   | 'units'
@@ -17,6 +18,7 @@ export interface NavItem {
   icon:
     | 'chat'
     | 'headset'
+    | 'inbox'
     | 'document'
     | 'major'
     | 'unit'
@@ -43,6 +45,13 @@ export const NAV_ENTRIES: NavEntry[] = [
     hint: 'Nhắn tin hỏi đáp',
     icon: 'headset',
     roles: ['STUDENT', 'ADMIN'],
+  },
+  {
+    key: 'support-history',
+    label: 'Tra cứu hỗ trợ',
+    hint: 'Cuộc trò chuyện đã xong',
+    icon: 'inbox',
+    roles: ['STUDENT'],
   },
   {
     key: 'documents',

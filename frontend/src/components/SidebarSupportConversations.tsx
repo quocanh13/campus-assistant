@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import type { Admin } from '../api/types'
+import type { Admin, SupportConversation } from '../api/types'
 import { useAuthStore } from '../store/authStore'
 import { useSupportStore } from '../store/supportStore'
 import { formatDateTime } from '../utils/format'
@@ -57,6 +57,42 @@ export function SidebarSupportConversations({ onOpenSupport }: SidebarSupportCon
     void openComposer()
   }
 
+  const pendingConversations = conversations.filter(
+    (conversation) => conversation.state === 'PENDING',
+  )
+  const doneConversations = conversations.filter(
+    (conversation) => conversation.state === 'DONE',
+  )
+
+  function renderConversation(conversation: SupportConversation) {
+    const counterpart = isStudent
+      ? adminNames.get(conversation.adminId) ?? `Giáo viên #${conversation.adminId}`
+      : `Sinh viên #${conversation.studentId}`
+    return (
+      <div
+        key={conversation.id}
+        className={`conversation-item ${conversation.id === activeId ? 'conversation-active' : ''}`}
+      >
+        <button
+          type="button"
+          className="conversation-main"
+          onClick={() => select(conversation.id)}
+        >
+          <span className="conversation-icon">
+            <Icon name={isStudent ? 'admin' : 'student'} size={15} />
+          </span>
+          <span className="conversation-copy">
+            <strong>{conversation.title}</strong>
+            <small>
+              {conversation.state === 'DONE' ? 'Đã xong' : 'Đang chờ'} · {counterpart} ·{' '}
+              {formatDateTime(conversation.updatedAt)}
+            </small>
+          </span>
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div className="sidebar-conversations">
       <div className="sidebar-conversations-head">
@@ -99,34 +135,21 @@ export function SidebarSupportConversations({ onOpenSupport }: SidebarSupportCon
           </p>
         )}
 
-        {conversations.map((conversation) => {
-          const counterpart = isStudent
-            ? adminNames.get(conversation.adminId) ?? `Giáo viên #${conversation.adminId}`
-            : `Sinh viên #${conversation.studentId}`
-          return (
-            <div
-              key={conversation.id}
-              className={`conversation-item ${conversation.id === activeId ? 'conversation-active' : ''}`}
-            >
-              <button
-                type="button"
-                className="conversation-main"
-                onClick={() => select(conversation.id)}
-              >
-                <span className="conversation-icon">
-                  <Icon name={isStudent ? 'admin' : 'student'} size={15} />
-                </span>
-                <span className="conversation-copy">
-                  <strong>{conversation.title}</strong>
-                  <small>
-                    {conversation.state === 'DONE' ? 'Đã xong' : 'Đang chờ'} · {counterpart} ·{' '}
-                    {formatDateTime(conversation.updatedAt)}
-                  </small>
-                </span>
-              </button>
-            </div>
-          )
-        })}
+        {pendingConversations.length > 0 && (
+          <p className="sidebar-conversation-group">
+            Đang chờ
+            <span className="sidebar-conversation-count">{pendingConversations.length}</span>
+          </p>
+        )}
+        {pendingConversations.map(renderConversation)}
+
+        {doneConversations.length > 0 && (
+          <p className="sidebar-conversation-group">
+            Đã hoàn tất
+            <span className="sidebar-conversation-count">{doneConversations.length}</span>
+          </p>
+        )}
+        {doneConversations.map(renderConversation)}
       </div>
 
       <Modal

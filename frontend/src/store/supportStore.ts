@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { api, errorMessage } from '../api/client'
+import { ApiError, api, errorMessage } from '../api/client'
 import type { Admin, SupportConversation, SupportMessage, SupportState } from '../api/types'
 import { useAuthStore } from './authStore'
 import { notify } from './uiStore'
@@ -159,6 +159,12 @@ export const useSupportStore = create<SupportStore>((set, get) => ({
     const user = useAuthStore.getState().user
     if (!text || !activeId || get().sending || !user) return false
 
+    const conversation = get().conversations.find((item) => item.id === activeId)
+    if (conversation?.state === 'DONE') {
+      notify.error('Cuộc trò chuyện đã hoàn tất. Vui lòng mở lại trước khi gửi tin nhắn.')
+      return false
+    }
+
     const optimistic: SupportMessage = {
       id: `local-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       conversationId: activeId,
@@ -189,10 +195,18 @@ export const useSupportStore = create<SupportStore>((set, get) => ({
       }))
       return true
     } catch (error) {
-      const message = errorMessage(error)
+      const conversationDone = error instanceof ApiError && error.code === 'CONVERSATION_DONE'
+      const message = conversationDone
+        ? 'Cuộc trò chuyện đã hoàn tất. Vui lòng mở lại trước khi gửi tin nhắn.'
+        : errorMessage(error)
       set((state) => ({
         messages: state.messages.filter((item) => item.id !== optimistic.id),
         error: message,
+        conversations: conversationDone
+          ? state.conversations.map((conversation) =>
+              conversation.id === activeId ? { ...conversation, state: 'DONE' } : conversation,
+            )
+          : state.conversations,
       }))
       notify.error(message)
       return false

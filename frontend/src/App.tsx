@@ -16,6 +16,7 @@ import { notify } from './store/uiStore'
 import { LoginPage } from './pages/LoginPage'
 import { ChatPage } from './pages/ChatPage'
 import { SupportPage } from './pages/SupportPage'
+import { SupportHistoryPage } from './pages/SupportHistoryPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { MajorsPage } from './pages/MajorsPage'
 import { UnitsPage } from './pages/UnitsPage'
@@ -96,6 +97,8 @@ export default function App() {
         return <ChatPage />
       case 'support':
         return <SupportPage />
+      case 'support-history':
+        return <SupportHistoryPage />
       case 'documents':
         return <DocumentsPage />
       case 'majors':

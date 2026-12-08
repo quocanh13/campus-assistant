@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/authStore'
 import { useSupportStore } from '../store/supportStore'
 import { EmptyState } from '../components/Page'
 import { Icon } from '../components/Icon'
+import { MessageContent } from '../components/MessageContent'
 import { formatDateTime } from '../utils/format'
 
 const POLL_INTERVAL = 8000
@@ -41,6 +42,7 @@ export function SupportPage() {
 
   const activeConversation =
     conversations.find((conversation) => conversation.id === activeId) ?? null
+  const isDone = activeConversation?.state === 'DONE'
 
   const counterpart = activeConversation
     ? isStudent
@@ -68,7 +70,7 @@ export function SupportPage() {
 
   async function sendCurrent() {
     const content = input.trim()
-    if (!content || !activeId || sending) return
+    if (!content || !activeId || sending || isDone) return
 
     setInput('')
     const ok = await sendMessage(content)
@@ -156,7 +158,7 @@ export function SupportPage() {
                             : undefined
                         }
                       >
-                        {message.content}
+                        <MessageContent text={message.content} />
                       </div>
                       <div className="message-meta">
                         <span>{label}</span>
@@ -185,25 +187,34 @@ export function SupportPage() {
               <div ref={endRef} />
             </div>
 
-            <form className="composer" onSubmit={submit}>
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={onComposerKeyDown}
-                placeholder="Nhập tin nhắn cho giáo viên… (Enter để gửi, Shift + Enter để xuống dòng)"
-                rows={2}
-                disabled={sending}
-              />
-              <button
-                type="submit"
-                className="btn btn-primary composer-send"
-                disabled={!input.trim() || sending}
-                aria-label="Gửi tin nhắn"
-              >
-                <Icon name="send" size={18} />
-              </button>
-            </form>
+            {isDone ? (
+              <div className="composer composer-locked">
+                <Icon name="check" size={16} />
+                <span>
+                  Cuộc trò chuyện đã hoàn tất. Giáo viên cần mở lại để tiếp tục trao đổi.
+                </span>
+              </div>
+            ) : (
+              <form className="composer" onSubmit={submit}>
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={onComposerKeyDown}
+                  placeholder="Nhập tin nhắn cho giáo viên… (Enter để gửi, Shift + Enter để xuống dòng)"
+                  rows={2}
+                  disabled={sending}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary composer-send"
+                  disabled={!input.trim() || sending}
+                  aria-label="Gửi tin nhắn"
+                >
+                  <Icon name="send" size={18} />
+                </button>
+              </form>
+            )}
           </>
         ) : (
           <div className="support-empty">

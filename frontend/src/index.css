@@ -1176,6 +1176,18 @@ button:disabled {
   max-width: 780px;
 }
 
+.modal-xl {
+  max-width: 1180px;
+  height: calc(100vh - 48px);
+  max-height: none;
+}
+
+.modal-xl .modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 24px;
+}
+
 .modal-head {
   display: flex;
   align-items: flex-start;
@@ -1757,6 +1769,37 @@ button:disabled {
   padding-right: 2px;
 }
 
+.sidebar-conversation-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 8px 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sidebar-conversation-group:first-child {
+  padding-top: 2px;
+}
+
+.sidebar-conversation-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0;
+}
+
 .chat-main {
   display: flex;
   flex-direction: column;
@@ -1886,6 +1929,15 @@ button:disabled {
   background: var(--surface-3);
   font-family: var(--font-mono);
   font-size: 0.88em;
+}
+
+.message-student .message-text strong {
+  color: inherit;
+}
+
+.message-student .message-text code {
+  color: inherit;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .message-text .katex {
@@ -2081,6 +2133,16 @@ button:disabled {
   flex-shrink: 0;
 }
 
+.composer-locked {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
 /* ==========================================================================
    Support chat (student <-> admin)
    ========================================================================== */
@@ -2261,6 +2323,14 @@ button:disabled {
   padding: 14px 18px;
   border-bottom: 1px solid var(--line);
   flex-shrink: 0;
+}
+
+.support-chat-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
 }
 
 .support-chat-title {
@@ -2649,6 +2719,10 @@ button:disabled {
   .modal {
     max-height: 92vh;
     border-radius: var(--radius-lg);
+  }
+
+  .modal-xl {
+    height: calc(100vh - 24px);
   }
 
   .table-toolbar {
