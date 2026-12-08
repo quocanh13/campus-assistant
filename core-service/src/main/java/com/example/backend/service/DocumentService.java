@@ -61,6 +61,7 @@ public class DocumentService {
         Document document = Document.builder()
             .id(fileId).size(file.getSize())
             .name(fileName).mimeType(contentType)
+            .description("")
             .userId(UUID.randomUUID()).expriedAt(expiredAt)
             .validAt(validAt).build();
 
