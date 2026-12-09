@@ -2,7 +2,7 @@ from google import genai
 from google.genai import types
 from uuid import UUID
 from io import BytesIO
-from client.s3 import S3
+from client.storage import Storage
 
 PROMPT = """
 Bạn là một chuyên gia phân tích tài liệu.
@@ -35,9 +35,9 @@ class AnalyzerService:
         self,
         api_key: str,
         model: str,
-        s3: S3
+        storage: Storage
     ):
-        self.s3 = s3
+        self.storage = storage
         self.model = model
         self.gemini = genai.Client(api_key=api_key)
 
@@ -48,7 +48,7 @@ class AnalyzerService:
 
         uploaded_file = None
         try:
-            document_data: bytes = self.s3.get_file(document_id)
+            document_data: bytes = self.storage.get_file(document_id)
             if not document_data:
                 raise ValueError(f"Document {document_id} is empty")
             file_data = BytesIO(document_data)

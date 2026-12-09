@@ -2,13 +2,13 @@ from app.config import app_config
 from client.rag import DocumentRagClient, ConversationRagClient
 from client.redis import RedisClient
 from client.mysql_db import create_pool
-from client.s3 import S3
+from client.storage import S3, GoogleStorage, Storage
 from app.config import app_config
 
 _rag_client_config = app_config.rag_client_config
 _redis_config = app_config.redis_config
 _mysql_config = app_config.mysql_config
-_s3_config = app_config.s3_config
+_storage_config = app_config.storage_config
 
 document_rag_client = DocumentRagClient(_rag_client_config.base_url)
 converstaion_rag_client = ConversationRagClient(_rag_client_config.base_url)
@@ -29,9 +29,15 @@ mysql_pool = create_pool(
     pool_size=_mysql_config.pool_size
 )
 
-s3_storage = S3(
-    url=_s3_config.url,
-    bucket=_s3_config.bucket,
-    root_user=_s3_config.root_user,
-    root_password=_s3_config.root_password
-)
+storage: Storage
+if _storage_config.storage_type == "S3":
+    storage = S3(
+        url=_storage_config.s3.url,
+        bucket=_storage_config.s3.bucket,
+        root_user=_storage_config.s3.root_user,
+        root_password=_storage_config.s3.root_password
+    )
+elif _storage_config.storage_type == "GOOGLE":
+    storage = GoogleStorage(bucket=_storage_config.google.bucket)
+else:
+    raise RuntimeError("Invalid STORAGE_TYPE = " + _storage_config.storage_type)

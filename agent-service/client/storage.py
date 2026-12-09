@@ -1,13 +1,32 @@
 import uuid
 import boto3
+from google.cloud import storage
+from abc import ABC, abstractmethod
 
-class S3:
+class Storage(ABC):
+    @abstractmethod
+    def get_file(self, document_id: uuid.UUID) -> bytes:
+        pass
+
+class GoogleStorage(Storage):
+    def __init__(
+        self, 
+        bucket: str
+    ):
+        self.client = storage.Client()
+        self.bucket = self.client.bucket(bucket)
+
+    def get_file(self, document_id: uuid.UUID) -> bytes:
+        blob = self.bucket.blob(str(document_id))
+        return blob.download_as_bytes()
+
+class S3(Storage):
     def __init__(
         self,
         url: str,
         root_user: str,
         root_password: str,
-        bucket: str = "rag"
+        bucket: str
     ):
         self.client = boto3.client(
             "s3",

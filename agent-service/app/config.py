@@ -59,9 +59,19 @@ class MySqlConfig:
 @dataclass(frozen=True)
 class S3Config:
     url: str = os.getenv("S3_URL")
-    bucket: str = _config_dict["s3"]["bucket"]
+    bucket: str = os.getenv("S3_BUCKET")
     root_user: str = os.getenv("S3_ROOT_USER")
     root_password: str = os.getenv("S3_ROOT_PASSWORD")
+
+@dataclass(frozen=True)
+class GoogleStorageConfig:
+    bucket: str = os.getenv("GOOGLE_STORAGE_BUCKET")
+
+@dataclass(frozen=True)
+class StorageConfig:
+    storage_type: str = os.getenv("STORAGE_TYPE")
+    s3 = S3Config()
+    google = GoogleStorageConfig()
 
 @dataclass(frozen=True)
 class DebugConfig:
@@ -76,7 +86,7 @@ class AppConfig:
     rag_client_config = RagClientConfig()
     redis_config = RedisConfig()
     mysql_config = MySqlConfig()
-    s3_config = S3Config()
+    storage_config = StorageConfig()
     debug_confg = DebugConfig()
     
 app_config = AppConfig()

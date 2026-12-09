@@ -12,8 +12,5 @@ mysql:
   pool_name: "parking_pool"
   pool_size: 5
 
-s3:
-  bucket: campus-assistant
-
 debug:
   num_hyphen: 60
