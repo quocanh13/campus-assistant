@@ -26,8 +26,8 @@ class FastApiConfig:
     title: str = _config_dict["fast_api"]["title"]
     description: str = _config_dict["fast_api"]["description"]
     version : str = _config_dict["fast_api"]["version"]
-    host: str = os.getenv("API_HOST")
-    port: int = int(os.getenv("API_PORT"))
+    host: str = os.getenv("HOST")
+    port: int = int(os.getenv("PORT"))
 
 @dataclass(frozen=True)
 class AgentConfig:
