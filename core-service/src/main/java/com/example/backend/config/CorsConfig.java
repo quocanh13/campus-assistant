@@ -41,6 +41,25 @@ public class CorsConfig {
         return Arrays.stream(domain.split(","))
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
+                .map(this::normalizeOrigin)
+                .filter(origin -> !origin.isEmpty())
                 .toList();
+    }
+
+    /**
+     * Accepts values copied from env files: strips surrounding quotes and the
+     * trailing slash (the browser's Origin header never includes one).
+     */
+    private String normalizeOrigin(String origin) {
+        String normalized = origin.trim();
+        if (normalized.length() >= 2
+                && ((normalized.startsWith("\"") && normalized.endsWith("\""))
+                        || (normalized.startsWith("'") && normalized.endsWith("'")))) {
+            normalized = normalized.substring(1, normalized.length() - 1).trim();
+        }
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
     }
 }
