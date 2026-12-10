@@ -23,14 +23,20 @@ npm install --legacy-peer-deps
 npm run dev
 ```
 
-Mặc định chạy tại `http://localhost:5173`. Dev server proxy:
+Mặc định chạy tại `http://localhost:5173`. Dev server proxy `/api` → `http://localhost:8080` (bỏ tiền tố trước khi chuyển tiếp).
 
-| Tiền tố | Đích | Ghi chú |
+Cần khởi động sẵn `core-service` (8080). Cấu hình URL server bằng biến môi trường (xem `frontend/.env.example`):
+
+| Biến | Mặc định | Ý nghĩa |
 | --- | --- | --- |
-| `/api` | `http://localhost:8080` | Bỏ tiền tố trước khi chuyển tiếp |
-| `/agent` | `http://localhost:8001` | Bỏ tiền tố trước khi chuyển tiếp |
+| `VITE_API_BASE_URL` | `/api` | Tiền tố URL của mọi request core-service. Đặt URL tuyệt đối (vd. `https://api.example.com`) nếu backend khác origin. |
+| `VITE_DEV_PROXY_TARGET` | `http://localhost:8080` | Đích của proxy khi chạy `npm run dev`. |
 
-Cần khởi động sẵn `core-service` (8080) và `agent-service` (8001). Có thể đổi cổng đích trong `vite.config.ts`.
+Cách dùng:
+
+- Local: tạo `frontend/.env.local`, đặt `VITE_API_BASE_URL=/api` và `VITE_DEV_PROXY_TARGET=http://localhost:8080`.
+- Deploy cùng domain (reverse proxy route `/api`): giữ `VITE_API_BASE_URL=/api`.
+- Deploy khác domain: tạo `frontend/.env.production.local` với `VITE_API_BASE_URL=https://api.example.com` (backend cần bật CORS) rồi `npm run build`.
 
 ### Build
 

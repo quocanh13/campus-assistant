@@ -16,7 +16,12 @@ import type {
   Unit,
 } from './types'
 
-const CORE_PREFIX = '/api'
+/**
+ * Base URL for core-service. Empty/relative values (e.g. `/api`) use the Vite
+ * dev proxy locally or the reverse proxy in production. Set
+ * `VITE_API_BASE_URL` to an absolute URL to call a backend on another origin.
+ */
+const CORE_PREFIX = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
 let accessToken: string | null = null
 
