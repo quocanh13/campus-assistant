@@ -1,0 +1,9 @@
+FROM python:3.12
+
+WORKDIR "campus-assistant/rag-service"
+
+COPY ./requirement.txt ./
+
+RUN python -m pip install -r requirement.txt
+
+CMD ["python", "-m", "app.main"]

@@ -2,6 +2,7 @@ package com.example.backend.config;
 
 import java.net.URI;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +18,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 @Configuration
 @Getter
 @AllArgsConstructor
+@ConditionalOnProperty(name = "services.storage.type", havingValue = "S3", matchIfMissing = true)
 public class S3Config {
     private final S3Properties s3Properties;
 

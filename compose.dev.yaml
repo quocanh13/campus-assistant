@@ -10,6 +10,7 @@ services:
       - ./env/dev/agent-service.env
     volumes:
         - ./agent-service:/campus-assistant/agent-service
+        - ./env/campus-assistant-storage-key.json:/secrets/campus-assistant-storage-key.json
     depends_on:
       - s3-storage
       - redis
@@ -29,6 +30,7 @@ services:
       - ./env/dev/rag-service.env
     volumes:
         - ./rag-service:/campus-assistant/rag-service
+        - ./env/campus-assistant-storage-key.json:/secrets/campus-assistant-storage-key.json
     depends_on:
       - s3-storage
     networks:
@@ -48,6 +50,7 @@ services:
       - 8080:8080
     volumes:
         - ./core-service:/campus-assistant/core-service
+        - ./env/campus-assistant-storage-key.json:/secrets/campus-assistant-storage-key.json
     networks:
         - campus-assistant-network
     depends_on:

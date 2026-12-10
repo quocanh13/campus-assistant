@@ -1,6 +1,6 @@
 from uuid import UUID
 from datetime import datetime
-from rag.storage.s3_storage import S3
+from rag.storage.storage import Storage
 from rag.database import DocumentWeaviate, ConversationWeaviate
 from rag.ingestion.enrichment import Enricher
 from rag.ingestion.read_doc import read_doc
@@ -10,7 +10,7 @@ from api.schemas import ConversationMessage
 class IngestDocumentPipeline:
     def __init__(
         self,
-        storage: S3,
+        storage: Storage,
         chunk_size: int,
         document_weaviate: DocumentWeaviate,
         enricher: Enricher

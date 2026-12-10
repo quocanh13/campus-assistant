@@ -11,3 +11,4 @@ PyJWT
 redis
 mysql-connector-python
 boto3
+google-cloud-storage

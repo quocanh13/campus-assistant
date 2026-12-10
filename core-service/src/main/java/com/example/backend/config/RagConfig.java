@@ -5,6 +5,8 @@ import java.time.Duration;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
@@ -41,6 +43,10 @@ public class RagConfig {
         return RestClient.builder()
                 .baseUrl(ragProperties.getBaseUrl())
                 .requestFactory(requestFactory)
+                // RestClient tự tạo (không qua Spring Boot) sẽ chọn XML converter trước
+                // JSON nếu jackson-dataformat-xml có trên classpath. Ép JSON để RAG
+                // (FastAPI/Pydantic) nhận đúng body dạng object thay vì XML -> 422.
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .build();
     }
 }

@@ -16,6 +16,10 @@ spring:
         multipart:
             max-file-size: 100MB
             max-request-size: 120MB
+
+server:
+    port: ${PORT}
+
 logging:
     file:
         name: application.log
@@ -36,12 +40,18 @@ document:
         - application/msword
 
 services:
+    storage:
+        type: ${STORAGE_TYPE:S3}
+
     s3:
-        endpoint: ${S3_ENDPOINT}
-        access-key: ${S3_ROOT_USER}
-        secret-key: ${S3_ROOT_PASSWORD}
+        endpoint: ${S3_ENDPOINT:}
+        access-key: ${S3_ROOT_USER:}
+        secret-key: ${S3_ROOT_PASSWORD:}
         bucket: campus-assistant
         region: us-east-1
+
+    google-storage:
+        bucket: ${GOOGLE_STORAGE_BUCKET:}
 
     rag:
         base-url: ${RAG_ENDPOINT}

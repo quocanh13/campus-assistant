@@ -1,5 +1,15 @@
 {"properties": [
   {
+    "name": "services.storage.type",
+    "type": "java.lang.String",
+    "description": "Storage type: S3 or GOOGLE"
+  },
+  {
+    "name": "services.google-storage.bucket",
+    "type": "java.lang.String",
+    "description": "Google Storage bucket name"
+  },
+  {
     "name": "services.s3.endpoint",
     "type": "java.lang.String",
     "description": "S3 storage endpoint"

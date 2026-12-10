@@ -1,7 +1,8 @@
 import uuid
 import boto3
+from .storage import Storage
 
-class S3:
+class S3(Storage):
     def __init__(
         self,
         url: str,

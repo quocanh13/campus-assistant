@@ -35,7 +35,7 @@ import lombok.AllArgsConstructor;
 public class DocumentService {
     private final DocumentConfig documentConfig;
     private final DocumentRepository documentRepository;
-    private final S3Service s3Service;
+    private final StorageService storageService;
     private final RagClient ragClient;
     private final Logger logger = LoggerFactory.getLogger(getClass());
     @PersistenceContext
@@ -70,7 +70,7 @@ public class DocumentService {
         document = documentRepository.save(document);
        
         try {
-            s3Service.uploadFile(fileId.toString(), file);
+            storageService.uploadFile(fileId.toString(), file);
         }catch(Exception exception) {
             documentRepository.delete(document);
             throw exception;
@@ -84,7 +84,7 @@ public class DocumentService {
             return new UploadDocumentResponse( fileId, document.getName() );
         } catch(Exception exception) {
             documentRepository.delete(document);
-            // s3Service.deleteFile(document.getId().toString());
+            // storageService.deleteFile(document.getId().toString());
             throw exception;
         }
     }
@@ -181,7 +181,7 @@ public class DocumentService {
 
         try{
             documentRepository.delete(document);
-            s3Service.deleteFile(id.toString());
+            storageService.deleteFile(id.toString());
             ragClient.deleteDocument(id);
         } catch (Exception exception){
             logger.info(exception.getMessage());
@@ -197,7 +197,7 @@ public class DocumentService {
             throw new BusinessException(BusinessError.DOCUMENT_NOT_FOUND);
         });
         
-        byte[] content = s3Service.getFileContent(fileId.toString());
+        byte[] content = storageService.getFileContent(fileId.toString());
         GetDocumentContentResponse getDocumentContentResponse = new GetDocumentContentResponse(
             document.getName(),
             document.getMimeType(),

@@ -1,0 +1,63 @@
+name: campus-assistant
+services:
+  agent-service:
+    image: campus-assistant_agent-service
+    build:
+      context: ./agent-service
+      dockerfile: Dockerfile.dev
+    container_name: campus-assistant_agent-service
+    env_file: 
+      - ./env/dev/gcloud/agent-service.env
+    volumes:
+        - ./agent-service:/campus-assistant/agent-service
+        - D:/gcloud/keys/campus-assistant-key.json:/secrets/campus-assistant-key.json
+    depends_on:
+      - redis
+    networks:
+        - campus-assistant-network
+    ports:
+      - 5000:5000
+
+  rag-service:
+    image: campus-assistant_rag-service
+    build: 
+        context: ./rag-service
+        dockerfile: Dockerfile.dev
+    container_name: campus-assistant_rag-service
+    env_file:
+      - ./env/dev/gcloud/rag-service.env
+    volumes:
+        - ./rag-service:/campus-assistant/rag-service
+        - D:/gcloud/keys/campus-assistant-key.json:/secrets/campus-assistant-key.json
+    networks:
+        - campus-assistant-network
+    ports:
+      - 5001:5001
+          
+  core-service:
+    image: campus-assistant_core-service
+    build: 
+        context: ./core-service
+        dockerfile: Dockerfile.dev
+    container_name: campus-assistant_core-service
+    env_file:
+      - ./env/dev/gcloud/core-service.env
+    ports:
+      - 8080:8080
+    volumes:
+        - ./core-service:/campus-assistant/core-service
+        - D:/gcloud/keys/campus-assistant-key.json:/secrets/campus-assistant-key.json
+    networks:
+        - campus-assistant-network
+
+  redis:
+    image: redis:latest
+    container_name: campus-assistant_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - campus-assistant-network
+
+networks:
+  campus-assistant-network:
+      driver: bridge

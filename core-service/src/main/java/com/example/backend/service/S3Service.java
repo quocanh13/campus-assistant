@@ -2,6 +2,7 @@ package com.example.backend.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,7 +17,8 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 @Component
-public class S3Service {
+@ConditionalOnProperty(name = "services.storage.type", havingValue = "S3", matchIfMissing = true)
+public class S3Service implements StorageService {
     private final S3Client s3Client;
     private final S3Config s3Config;
     private final Logger logger = LoggerFactory.getLogger(getClass());

@@ -1,6 +1,6 @@
 from app.config import app_config
 from .database import document_weaviate, conversation_weaviate
-from .storage import s3_storage
+from .storage import storage
 from .ingestion import enricher
 from rag.dependency.retrieval import *
 from rag.pipeline.ingestion import IngestDocumentPipeline, IngestConversationPipeline
@@ -10,7 +10,7 @@ _ingestion_config = app_config.ingestion_config
 _retrieval_config = app_config.retrieval_config
 
 ingest_document_pipeline = IngestDocumentPipeline(
-    storage=s3_storage,
+    storage=storage,
     document_weaviate=document_weaviate,
     chunk_size=_ingestion_config.chunk_size,
     enricher=enricher

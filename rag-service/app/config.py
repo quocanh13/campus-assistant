@@ -30,10 +30,20 @@ class ConversationWeaviateConfig:
 
 @dataclass(frozen=True)
 class S3Config:
-    url: str = os.getenv("S3_URL")
-    bucket: str = _config_dict["s3"]["bucket"]
-    root_user: str = os.getenv("S3_ROOT_USER")
-    root_password: str = os.getenv("S3_ROOT_PASSWORD")
+    url: str = os.getenv("S3_URL", "")
+    bucket: str = os.getenv("S3_BUCKET", "")
+    root_user: str = os.getenv("S3_ROOT_USER", "")
+    root_password: str = os.getenv("S3_ROOT_PASSWORD", "")
+
+@dataclass(frozen=True)
+class GoogleStorageConfig:
+    bucket: str = os.getenv("GOOGLE_STORAGE_BUCKET", "")
+
+@dataclass(frozen=True)
+class StorageConfig:
+    storage_type: str = os.getenv("STORAGE_TYPE")
+    s3 = S3Config()
+    google = GoogleStorageConfig()
 
 @dataclass(frozen=True)
 class IngestionConfig:
@@ -76,8 +86,8 @@ class FastApiConfig:
     title: str = _config_dict["fast_api"]["title"]
     description: str = _config_dict["fast_api"]["description"]
     version : str = _config_dict["fast_api"]["version"]
-    host: str = os.getenv("API_HOST")
-    port: int = int(os.getenv("API_PORT"))
+    host: str = os.getenv("HOST")
+    port: int = int(os.getenv("PORT"))
 
 @dataclass(frozen=True)
 class AppConfig:
@@ -85,6 +95,7 @@ class AppConfig:
     document_weaviate_config = DocumentWeaviateConfig()
     conversation_weaviate_config = ConversationWeaviateConfig()
     s3_config = S3Config()
+    storage_config = StorageConfig()
     ingestion_config = IngestionConfig()
     fast_api_config = FastApiConfig()
     query_processing_config = QueryProcessingConfig()
