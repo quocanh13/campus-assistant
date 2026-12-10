@@ -20,6 +20,9 @@ spring:
 server:
     port: ${PORT}
 
+frontend:
+    origin: ${FRONTEND_DOMAIN:http://localhost:5173}
+
 logging:
     file:
         name: application.log
