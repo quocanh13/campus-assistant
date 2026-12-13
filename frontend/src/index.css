@@ -1578,6 +1578,11 @@ button:disabled {
   color: var(--muted);
 }
 
+.login-demo {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
 .login-card-foot {
   display: flex;
   align-items: flex-start;
