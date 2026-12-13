@@ -97,6 +97,15 @@ export function LoginPage() {
             <p>Nhập email và mật khẩu đã được cấp bởi nhà trường.</p>
           </header>
 
+          <div className="alert alert-info" role="note">
+            <Icon name="info" size={16} />
+            <span>
+              Tài khoản dùng thử: <strong>anh.nq235263@sis.hust.edu.vn</strong>
+              <br />
+              Mật khẩu: <strong>quocanh123</strong>
+            </span>
+          </div>
+
           {error && (
             <div className="alert alert-error" role="alert">
               <Icon name="info" size={16} />
