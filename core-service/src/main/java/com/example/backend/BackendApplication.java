@@ -12,6 +12,7 @@ import com.example.backend.repository.LoggingJpaRepository;
 @EnableJpaRepositories(repositoryBaseClass = LoggingJpaRepository.class)
 public class BackendApplication {
 	public static void main(String[] args) {
+        System.out.println("Test");
 		SpringApplication.run(BackendApplication.class, args);
 	}
 
