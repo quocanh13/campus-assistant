@@ -3,6 +3,8 @@ substitutions:
   _REPOSITORY: campus-assistant
   _IMAGE: core-service
   _SERVICE: core-service
+  _CONTEXT: ./core-service
+  _DOCKERFILE: Dockerfile.gcloud
 
 steps:
   - name: gcr.io/cloud-builders/docker
@@ -10,7 +12,9 @@ steps:
       - build
       - -t
       - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA'
-      - .
+      - f
+      - ${_DOCKERFILE}
+      - ${_CONTEXT}
 
   - name: gcr.io/cloud-builders/docker
     args:
