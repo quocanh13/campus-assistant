@@ -79,7 +79,7 @@ export function SidebarSupportConversations({ onOpenSupport }: SidebarSupportCon
           onClick={() => select(conversation.id)}
         >
           <span className="conversation-icon">
-            <Icon name={isStudent ? 'admin' : 'student'} size={15} />
+            <Icon name="chat" size={15} />
           </span>
           <span className="conversation-copy">
             <strong>{conversation.title}</strong>

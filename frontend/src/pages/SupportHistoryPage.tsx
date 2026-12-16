@@ -31,7 +31,7 @@ export function SupportHistoryPage() {
       setLoading(true)
       try {
         const [conversationList, adminList] = await Promise.all([
-          api.support.list(),
+          api.support.listAll(),
           api.admins.list(0, 100),
         ])
         if (cancelled) return
@@ -61,7 +61,9 @@ export function SupportHistoryPage() {
     return conversations.filter((conversation) => {
       const adminName = adminNames.get(conversation.adminId) ?? ''
       return (
-        conversation.title.toLowerCase().includes(term) || adminName.toLowerCase().includes(term)
+        conversation.title.toLowerCase().includes(term) ||
+        adminName.toLowerCase().includes(term) ||
+        String(conversation.studentId).includes(term)
       )
     })
   }, [adminNames, conversations, search])
@@ -169,7 +171,7 @@ export function SupportHistoryPage() {
       <PageHeader
         eyebrow="Hỗ trợ"
         title="Tra cứu hỗ trợ"
-        subtitle="Xem lại các cuộc trò chuyện với giáo viên đã hoàn tất."
+        subtitle="Xem lại toàn bộ cuộc trò chuyện giữa sinh viên và giáo viên đã hoàn tất."
         actions={
           <button
             type="button"
@@ -190,7 +192,7 @@ export function SupportHistoryPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Tìm theo tiêu đề hoặc tên giáo viên…"
+              placeholder="Tìm theo tiêu đề, mã sinh viên hoặc tên giáo viên…"
             />
           </label>
           <span className="muted">{visibleConversations.length} cuộc trò chuyện</span>
@@ -221,6 +223,7 @@ export function SupportHistoryPage() {
               <thead>
                 <tr>
                   <th>Tiêu đề</th>
+                  <th>Sinh viên</th>
                   <th>Giáo viên</th>
                   <th>Cập nhật</th>
                   <th>Trạng thái</th>
@@ -233,6 +236,7 @@ export function SupportHistoryPage() {
                     <td>
                       <strong>{conversation.title}</strong>
                     </td>
+                    <td>SV {conversation.studentId}</td>
                     <td>{adminNameOf(conversation)}</td>
                     <td>{formatDateTime(conversation.updatedAt)}</td>
                     <td>

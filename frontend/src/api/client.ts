@@ -254,7 +254,10 @@ export const api = {
   },
 
   support: {
+    /** Conversations of the signed-in student/admin. */
     list: () => core<SupportConversation[]>('/me/student-admin-conversations'),
+    /** Every student-admin conversation, used by the support history lookup. */
+    listAll: () => core<SupportConversation[]>('/student-admin-conversations'),
     create: (body: { admin_id: string; title?: string }) =>
       core<SupportConversation>('/student-admin-conversations', json(body)),
     patch: (id: string, body: { state?: SupportState; title?: string }) =>
