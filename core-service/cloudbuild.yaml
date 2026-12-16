@@ -12,7 +12,7 @@ steps:
       - build
       - -t
       - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA'
-      - f
+      - -f
       - ${_DOCKERFILE}
       - ${_CONTEXT}
 
