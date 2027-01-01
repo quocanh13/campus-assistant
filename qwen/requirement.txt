@@ -1,0 +1,9 @@
+torch
+transformers
+accelerate
+flash-linear-attention
+causal-conv1d
+dotenv
+fastapi
+uvicorn 
+pydantic
