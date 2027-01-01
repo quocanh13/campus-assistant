@@ -7,14 +7,13 @@ services:
       dockerfile: Dockerfile.dev
     container_name: campus-assistant_agent-service
     env_file: 
-      - ./env/dev/agent-service.env
+      - ./env/dev/local/agent-service.env
     volumes:
         - ./agent-service:/campus-assistant/agent-service
         - ./env/campus-assistant-storage-key.json:/secrets/campus-assistant-storage-key.json
     depends_on:
       - s3-storage
       - redis
-      - mysql-database
     networks:
         - campus-assistant-network
     ports:
@@ -27,7 +26,7 @@ services:
         dockerfile: Dockerfile.dev
     container_name: campus-assistant_rag-service
     env_file:
-      - ./env/dev/rag-service.env
+      - ./env/dev/local/rag-service.env
     volumes:
         - ./rag-service:/campus-assistant/rag-service
         - ./env/campus-assistant-storage-key.json:/secrets/campus-assistant-storage-key.json
@@ -45,7 +44,7 @@ services:
         dockerfile: Dockerfile.dev
     container_name: campus-assistant_core-service
     env_file:
-      - ./env/dev/core-service.env
+      - ./env/dev/local/core-service.env
     ports:
       - 8080:8080
     volumes:
@@ -54,25 +53,24 @@ services:
     networks:
         - campus-assistant-network
     depends_on:
-      - mysql-database
       - s3-storage
   
-  mysql-database:
-    image: mysql:8.4
-    container_name: campus-assistant_mysql-database
-    env_file:
-      - ./env/dev/mysql-database.env
-    volumes:
-      - mysql-data:/var/lib/mysql
-      - ./sql/create_database.sql:/docker-entrypoint-initdb.d/create_database.sql
-    networks:
-        - campus-assistant-network
+  # mysql-database:
+  #   image: mysql:8.4
+  #   container_name: campus-assistant_mysql-database
+  #   env_file:
+  #     - ./env/dev/local/mysql-database.env
+  #   volumes:
+  #     - mysql-data:/var/lib/mysql
+  #     - ./sql/create_database.sql:/docker-entrypoint-initdb.d/create_database.sql
+  #   networks:
+  #       - campus-assistant-network
 
   s3-storage:
     image: quocanh1308/s3-storage
     container_name: campus-assistant_s3-storage
     env_file:
-      - ./env/dev/s3-storage.env
+      - ./env/dev/local/s3-storage.env
     command: server /data --console-address ":9001"
     ports:
       - "9000:9000"

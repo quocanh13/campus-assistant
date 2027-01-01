@@ -1,5 +1,5 @@
 from app.config import app_config
-from agent.agent import build_agent
+from agent.graph import build_agent
 from service.agent import AgentService
 from service.analyzer import AnalyzerService
 from service.conversation import ConversationService
@@ -7,7 +7,7 @@ from dependency.client import storage
 
 _agent_config = app_config.agent_config
 
-agent = build_agent(model=_agent_config.agent_model)
+agent = build_agent()
 
 agent_service = AgentService(agent=agent)
 analyzer_service = AnalyzerService(
