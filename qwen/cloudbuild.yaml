@@ -1,0 +1,55 @@
+
+substitutions:
+  _REGION: asia-southeast1
+  _REPOSITORY: campus-assistant
+  _IMAGE: qwen
+  _SERVICE: qwen
+  _CONTEXT: ./qwen
+  _DOCKERFILE: Dockerfile.gcloud
+
+steps:
+  - id: build-qwen
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA'
+      - -f
+      - '${_CONTEXT}/${_DOCKERFILE}'
+      - '${_CONTEXT}'
+
+  - id: push-qwen
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA'
+
+  - id: update-manifest
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        sed -i \
+          "s|AGENT_IMAGE|${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA|g" \
+          service.yaml
+
+        echo "Updated service.yaml:"
+        grep -A 2 "name: qwen-1" service.yaml
+
+  - id: deploy-service
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - replace
+      - service.yaml
+      - --region
+      - '${_REGION}'
+
+images:
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
