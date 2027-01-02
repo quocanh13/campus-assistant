@@ -1,10 +1,6 @@
 FROM vllm/vllm-openai:v770a0d5eab903ce8c34f7fd24334cb190dabae94
 
+ENV PORT=8080
+
 ENTRYPOINT ["/bin/sh", "-c"]
-CMD [
-    "exec vllm serve \"$MODEL_NAME\" 
-    --host 0.0.0.0 --port \"$PORT\" 
-    --download-dir \"${HF_PATH:-/models}\" 
-    --max-model-len 8192 
-    --gpu-memory-utilization 0.90"
-]
+CMD ["exec vllm serve \"$MODEL_NAME\" --host 0.0.0.0 --port \"$PORT\" --download-dir \"${HF_PATH:-/models}\" --max-model-len 8192 --gpu-memory-utilization 0.90"]
